@@ -4,5 +4,6 @@
   "test_top1": 0.9071526822558459,
   "test_top5": 0.9630903255387437,
   "test_top1_with_prior": 0.9167812929848693,
-  "test_photos": 4362
+  "test_photos": 4362,
+  "temperature": 0.7735661668028446
 }

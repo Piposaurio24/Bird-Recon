@@ -32,6 +32,9 @@ pairs = pd.read_csv(REPO / f"results/{FINAL}/confused_pairs.csv")
 per_ft = pd.read_csv(REPO / f"results/{FINAL}/per_species.csv").set_index("taxon_id")
 per_pr = pd.read_csv(REPO / f"results/{PROBE}/per_species.csv").set_index("taxon_id")
 prior_alone = json.loads((REPO / f"results/{FINAL}/metrics.json").read_text())["prior_alone"]["top1"]
+ana = json.loads((REPO / f"results/{FINAL}/analysis.json").read_text())
+ci, gci = ana["bootstrap_95ci"]["finetuned_top1"], ana["bootstrap_95ci"]["gain"]
+sel = pd.DataFrame(ana["selective"])
 gain = (per_ft.top1 - per_pr.top1)
 models = ["BioCLIP zero-shot", "EfficientNet-B0 fine-tuned", "BioCLIP + linear probe", "BioCLIP fine-tuned end to end"]
 
@@ -119,7 +122,9 @@ story = [
               "10 million images of living things), <b>fine-tuned end to end on our photos</b>, names the species. "
               f"That is {(final.top1 - probe.top1) * 100:.1f} points better than the previous best, which kept "
               f"BioCLIP frozen and trained only a final layer ({pct(probe.top1)}). Test photos come from sightings "
-              "no model saw in training, and they were scored once.", body),
+              "no model saw in training, and they were scored once. "
+              f"95% interval: {pct(ci[0])} to {pct(ci[1])}; gain over the frozen model: "
+              f"+{gci[0] * 100:.1f} to +{gci[1] * 100:.1f} points (bootstrap over sightings).", body),
     Paragraph("All models compared", h2),
     Image(str(TMP / "models.png"), width=170 * mm, height=170 * mm * 2.9 / 6.6),
     Spacer(1, 4),
@@ -178,6 +183,26 @@ story += [
     Paragraph("Most common mix-ups: " + "; ".join(f"{r.true} &rarr; {r.predicted} ({r.count})"
                                                   for r in pairs.head(4).itertuples())
               + ". These are pairs birders also confuse, often seen far away or as silhouettes.", body),
+    KeepTogether([
+        Paragraph("Can its confidence be trusted?", h2),
+        Table([[Image(str(REPO / f"results/{FINAL}/reliability.png"), width=70 * mm, height=70 * mm * 3.2 / 3.6),
+                [Paragraph(f"Out of the box the model was <b>underconfident</b> (a side effect of label smoothing): "
+                           f"calibration error {ana['test_ece_raw'] * 100:.1f}%. Dividing its scores by a temperature of "
+                           f"{ana['temperature']:.2f}, fitted on validation photos, brings that to "
+                           f"{ana['test_ece_calibrated'] * 100:.1f}% on test without changing any answer. The app now "
+                           "uses the calibrated numbers, so \"70%\" means right about 70% of the time.", body),
+                 Spacer(1, 4),
+                 table([["Not sure below", "Flagged", "Right, answered", "Right, flagged"]]
+                       + [[f"{r.threshold:.0%}", pct(1 - r.answered), pct(r.accuracy_answered), pct(r.accuracy_flagged)]
+                          for r in sel[sel.probs == "calibrated"].itertuples()],
+                       [24 * mm, 17 * mm, 27 * mm, 25 * mm], bold_row=2),
+                 Paragraph("The app uses 40% (bold). A random-noise image also gets the warning.", small)]]],
+              colWidths=[74 * mm, 100 * mm], hAlign="LEFT",
+              style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]),
+        Paragraph(f"Averaging each photo with its mirror image (test-time augmentation) added only "
+                  f"{(ana['val_top1_flip_tta'] - ana['val_top1_plain']) * 100:.2f} points on validation, "
+                  "so the app skips it rather than doubling the time per photo.", body),
+    ]),
     Paragraph("Still to do", h2),
     Paragraph("Deploy the web demo once a GitHub repository exists (the fine-tuned weights are 173 MB, so they "
               "need Git LFS or a Hugging Face model repo) &middot; check species facts by hand &middot; add "

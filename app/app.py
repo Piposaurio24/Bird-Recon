@@ -192,7 +192,9 @@ def identify(image_path, region, month_name):
             used.append("region" if region != UNKNOWN else "photo GPS")
         if month is not None:
             used.append("month" if month_name != UNKNOWN else "photo date")
-    probs = np.exp(logp - logp.max())
+    # Temperature scaling (fitted on validation photos): the ranking is unchanged, but the shown
+    # confidence matches how often the model is right. T < 1 because label smoothing made it shy.
+    probs = np.exp((logp - logp.max()) / META.get("temperature", 1.0))
     probs /= probs.sum()
 
     top = np.argsort(-probs)[:5]

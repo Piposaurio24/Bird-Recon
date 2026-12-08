@@ -4,7 +4,7 @@ Writes:
     app/model.pt            weights + class list + model name: ~8 MB for EfficientNet-B0 (fp16),
                             ~150 KB for a BioCLIP linear probe (BioCLIP itself loads from the Hub),
                             ~175 MB for fine-tuned BioCLIP
-    app/model_meta.json     prior weight chosen on validation, test metrics, run name
+    app/model_meta.json     prior weight and temperature chosen on validation, test metrics, run name
     app/prior.json          the place + season prior
     app/prior.py            copied from src/model/prior.py (the Space only sees app/)
     app/birdcrop.py         copied from src/model/birdcrop.py, if the model was trained on crops
@@ -53,6 +53,9 @@ def main() -> None:
         "test_top1_with_prior": metrics["with_prior"]["top1"],
         "test_photos": metrics["test_photos"],
     }
+    analysis = run / "analysis.json"  # from src/model/analyze_final.py, if it was run
+    if analysis.exists():
+        meta["temperature"] = json.loads(analysis.read_text(encoding="utf-8"))["temperature"]
     (APP / "model_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     shutil.copy(run / "prior.json", APP / "prior.json")
     shutil.copy(ROOT / "src" / "model" / "prior.py", APP / "prior.py")

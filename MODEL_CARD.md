@@ -26,6 +26,12 @@ Test set: 4,362 photos from 3,373 observations, scored once.
 | Photo only | 90.7% | 96.3% |
 | Photo + region & month | 91.7% | 96.6% |
 
+95% interval for photo-only top-1: 89.7% to 91.7% (bootstrap over sightings, so photos of one sighting are resampled together). Gain over the frozen-BioCLIP linear probe: +3.0 to +4.7 points.
+
+**Calibration.** The app divides scores by a temperature of 0.77 (fitted on validation) before showing probabilities. Expected calibration error on test, photo only: 9.3% raw, 1.2% after scaling ([reliability diagram](results/bioclip_ft_crop/reliability.png)). Calibration with the region & month prior added was not measured separately.
+
+**"Not sure" warning** (top probability below 40%): shown for 3.9% of test photos, and 24% of those top guesses are right. On the other 96.1% the model is right 93.4% of the time. A random-noise image also gets the warning (top guess 13%).
+
 Lowest per-species top-1, photo only: Black-chested Buzzard-Eagle 74%, Gray-hooded Sierra-Finch 76%, Turkey Vulture 76%, Neotropic Cormorant 78%, Patagonian Sierra-Finch 78%, Austral Blackbird 80%. The most common confusions are Patagonian → Gray-hooded Sierra-Finch (13 of 67 test photos) and the reverse (11 of 63).
 
 Comparisons with the frozen-BioCLIP linear probe (86.9%), EfficientNet-B0 and BioCLIP zero-shot, with and without cropping, are in the [README](README.md) and [results/](results/).

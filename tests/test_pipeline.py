@@ -147,3 +147,27 @@ def test_wise_ft_blend_endpoints():
     a, b = tiny_bioclip_classifier().state_dict(), tiny_bioclip_classifier().state_dict()
     for k in a:
         assert (blend(a, b, 0.0)[k] == a[k]).all() and (blend(a, b, 1.0)[k] == b[k]).all()
+
+
+def test_temperature_fit_recovers_known_temperature():
+    pytest.importorskip("open_clip")
+    from model.analyze_final import fit_temperature
+
+    rng = np.random.default_rng(0)
+    true_logits = rng.normal(0, 3, (4000, 10))
+    p = np.exp(true_logits - true_logits.max(1, keepdims=True))
+    p /= p.sum(1, keepdims=True)
+    y = np.array([rng.choice(10, p=row) for row in p])
+    # a model whose logits are half as sharp as the truth should get T = 0.5
+    assert fit_temperature(true_logits / 2, y) == pytest.approx(0.5, rel=0.1)
+
+
+def test_cluster_bootstrap_keeps_observations_together():
+    pytest.importorskip("open_clip")
+    from model.analyze_final import cluster_bootstrap
+
+    a = np.array([1.0, 1.0, 0.0, 0.0])
+    groups = np.array([1, 1, 2, 2])  # two sightings, each all right or all wrong
+    ci = cluster_bootstrap(a, a, groups, n=500)
+    assert ci["diff"] == [0.0, 0.0]
+    assert ci["a"][0] == 0.0 and ci["a"][1] == 1.0  # resampling whole sightings: 0, 0.5 or 1

@@ -18,12 +18,13 @@ All models are scored once, on the same **4,362 test photos from 3,373 sightings
 | BioCLIP + linear probe | cropped to bird | 86.9% | 95.4% | 88.5% |
 | **BioCLIP, fine-tuned end to end** | **cropped to bird** | **90.7%** | **96.3%** | **91.7%** |
 
-The demo uses the last row.
+The demo uses the last row. The fine-tuning gain is real: a bootstrap that resamples whole sightings puts it at +3.0 to +4.7 points (95% interval), and the final top-1 at 89.7% to 91.7%.
 
 **What I learned**
 
 - **Choosing the pretrained model mattered most.** A logistic regression on frozen [BioCLIP](https://imageomics.github.io/bioclip/) features beats fully fine-tuning an ImageNet EfficientNet by 7 points. The probe fits in 5 seconds after one pass of BioCLIP over the photos, compared with 30 minutes of GPU fine-tuning. BioCLIP saw 10M images of living things, while ImageNet has only a few dozen bird classes.
 - **Then fine-tune it carefully.** Training all of BioCLIP's weights adds another 3.8 points (86.9% → 90.7%), mostly on look-alikes: Harris's Hawk 74% → 89%, Gray-hooded Sierra-Finch 62% → 76%. The recipe protects what BioCLIP already knows: start from the linear probe (LP-FT), give lower layers smaller learning rates, and check a blend with the original weights on validation (WiSE-FT; the unblended model won here). 8 epochs take about 45 minutes on a laptop RTX 4050. 58 species improved and 7 got worse: six by one test photo, and Patagonian Sierra-Finch by 10 points as its look-alike, the Gray-hooded, gained 14.
+- **Make the confidence honest.** Label smoothing left the model underconfident: when it said 70%, it was right more often than that. Dividing its scores by a temperature of 0.77, fitted on validation, cuts the calibration error (ECE) from 9.3% to 1.2% on test without changing any answer. The app then warns "Not sure" below 40% confidence: that flags 3.9% of test photos, and only a quarter of those top guesses are right. On the other 96% it is right 93.4% of the time. Averaging each photo with its mirror image added only 0.25 points on validation, so it isn't worth double the CPU time.
 - **Find the bird first.** Citizen-science photos often show a speck in the sky or a gull far out at sea. A COCO-pretrained Faster R-CNN finds a bird in 94% of the photos; cropping to it adds 2.6 to 5.8 points to every model.
 - **Where and when helps a little.** A simple prior, p(species | latitude band, season), adds 1 to 3 points. On its own it gets only 5.8% top-1, but it breaks ties between look-alikes.
 - **The remaining errors are mostly hard cases**: look-alike pairs that birders also confuse (Patagonian vs. Gray-hooded Sierra-Finch, Austral Blackbird vs. Shiny Cowbird, the large hawks), plus photos with no usable view of the bird (a feather, footprints, a shot through binoculars). These are valid evidence on iNaturalist but unfair to a classifier.
@@ -55,6 +56,7 @@ src/
   model/finetune_bioclip.py   6. fine-tune BioCLIP end to end (the demo model)
   model/train.py              6. fine-tune a timm model (EfficientNet-B0)
   model/evaluate.py           7. test metrics, prior ablation, confusion matrix
+  model/analyze_final.py      7. confidence intervals, calibration, flip TTA check
   model/prior.py                 the place + season prior
   export_app.py               8. copy a run into app/
 app/                          the Hugging Face Space (self-contained)
@@ -79,6 +81,7 @@ python src/data/build_species_info.py
 python src/data/detect_birds.py                    # ~45 min on an RTX 4050
 python src/model/bioclip_baselines.py --crop       # zero-shot + linear probe
 python src/model/finetune_bioclip.py --crop        # the demo model, ~45 min on an RTX 4050
+python src/model/analyze_final.py                  # bootstrap CIs, temperature for the app
 python src/model/train.py --name effnet_b0_crop --crop && python src/model/evaluate.py --name effnet_b0_crop
 python src/export_app.py --name bioclip_ft_crop
 python app/app.py                                  # http://127.0.0.1:7860
