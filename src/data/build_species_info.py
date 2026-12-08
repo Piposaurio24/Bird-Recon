@@ -1,0 +1,149 @@
+"""Build the species info table the demo shows next to a prediction.
+
+For each species in species.csv it collects, from iNaturalist:
+    - the Chilean common name (Spanish names as used in Chile, e.g. "Chincol")
+    - whether the species is native, endemic or introduced in Chile
+    - its global IUCN status, and a Chile-specific status if iNaturalist has one
+    - the Spanish and English Wikipedia summaries, as a starting point for the fact
+    - a reference photo and one CC-licensed song recording, preferably from Chile
+
+Columns it can't fill reliably are left empty for checking by hand:
+    name_mapuche, fact_es, fact_en (and fact_checked stays False until you do)
+
+If data/processed/species_info.csv already exists, hand-edited columns are kept.
+
+Usage:
+    python src/data/build_species_info.py
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import sys
+import time
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import PROCESSED, SPECIES_CSV  # noqa: E402
+
+API = "https://api.inaturalist.org/v1"
+CHILE = 7182
+HEADERS = {"User-Agent": "chile-bird-id/0.1 (portfolio project)"}
+OUT = PROCESSED / "species_info.csv"
+HAND_COLUMNS = ["name_mapuche", "fact_es", "fact_en", "fact_checked", "notes"]
+
+session = requests.Session()
+session.headers.update(HEADERS)
+
+
+def api_get(path: str, **params) -> dict:
+    for attempt in range(5):
+        resp = session.get(f"{API}{path}", params=params, timeout=60)
+        if resp.status_code in (429, 500, 502, 503, 504):
+            time.sleep(2 ** attempt * 5)
+            continue
+        resp.raise_for_status()
+        time.sleep(1)
+        return resp.json()
+    raise RuntimeError(f"Gave up on {path}")
+
+
+def plain(text: str | None) -> str:
+    """Wikipedia summaries come with HTML tags; keep the words."""
+    if not text:
+        return ""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", text))).replace("''", "").strip()
+
+
+def taxa(ids: list[int], locale: str) -> dict[int, dict]:
+    out = {}
+    for i in range(0, len(ids), 30):
+        chunk = ",".join(map(str, ids[i : i + 30]))
+        for t in api_get(f"/taxa/{chunk}", locale=locale, preferred_place_id=CHILE)["results"]:
+            out[t["id"]] = t
+    return out
+
+
+def song(taxon_id: int) -> dict:
+    """One CC-licensed recording, from Chile if possible, else from anywhere."""
+    for place in (CHILE, None):
+        params = dict(taxon_id=taxon_id, sounds="true", quality_grade="research", order_by="votes", per_page=20)
+        if place:
+            params["place_id"] = place
+        for obs in api_get("/observations", **params)["results"]:
+            for s in obs.get("sounds", []):
+                if s.get("license_code") and s.get("file_url"):
+                    return {
+                        "sound_url": s["file_url"],
+                        "sound_license": s["license_code"],
+                        "sound_attribution": s.get("attribution"),
+                        "sound_observation": f"https://www.inaturalist.org/observations/{obs['id']}",
+                        "sound_from_chile": place == CHILE,
+                    }
+    return {}
+
+
+def statuses(t: dict) -> tuple[str, str]:
+    iucn, chile = "", ""
+    for c in t.get("conservation_statuses", []):
+        place = (c.get("place") or {}).get("id")
+        if place == CHILE:
+            chile = f"{c.get('status', '').upper()} ({c.get('authority', '')})"
+        elif not place and "IUCN" in (c.get("authority") or ""):
+            iucn = (c.get("status") or "").upper()
+    return iucn, chile
+
+
+def main() -> None:
+    species = pd.read_csv(SPECIES_CSV)
+    ids = species["taxon_id"].tolist()
+    print(f"Fetching taxon details for {len(ids)} species...")
+    es, en = taxa(ids, "es"), taxa(ids, "en")
+
+    rows = []
+    for i, sp in enumerate(species.itertuples(), 1):
+        t_es, t_en = es.get(sp.taxon_id, {}), en.get(sp.taxon_id, {})
+        iucn, chile_status = statuses(t_es)
+        photo = t_es.get("default_photo") or {}
+        row = {
+            "taxon_id": sp.taxon_id,
+            "scientific_name": sp.scientific_name,
+            "name_es": t_es.get("preferred_common_name") or sp.name_es,
+            "name_en": t_en.get("preferred_common_name") or sp.name_en,
+            "establishment_chile": (t_es.get("establishment_means") or {}).get("establishment_means", ""),
+            "iucn_status": iucn,
+            "chile_status": chile_status,
+            "summary_es": plain(t_es.get("wikipedia_summary")),
+            "summary_en": plain(t_en.get("wikipedia_summary")),
+            "wikipedia_es": t_es.get("wikipedia_url") or "",
+            "photo_url": photo.get("medium_url", ""),
+            "photo_attribution": photo.get("attribution", ""),
+            "inat_url": f"https://www.inaturalist.org/taxa/{sp.taxon_id}",
+            **song(sp.taxon_id),
+        }
+        rows.append(row)
+        print(f"[{i}/{len(species)}] {row['name_es']} | {row['establishment_chile']} | song: {'yes' if row.get('sound_url') else 'no'}")
+
+    df = pd.DataFrame(rows)
+    for col in HAND_COLUMNS:
+        df[col] = False if col == "fact_checked" else ""
+
+    # Keep anything already written by hand.
+    if OUT.exists():
+        old = pd.read_csv(OUT, keep_default_na=False).set_index("taxon_id")
+        for col in HAND_COLUMNS:
+            if col in old:
+                df[col] = df["taxon_id"].map(old[col]).where(df["taxon_id"].isin(old.index), df[col])
+
+    df.to_csv(OUT, index=False, encoding="utf-8")
+    print(f"\n-> {OUT}")
+    print(df["establishment_chile"].value_counts().to_string())
+    print(f"songs: {df['sound_url'].notna().sum()} / {len(df)}")
+
+
+if __name__ == "__main__":
+    main()
