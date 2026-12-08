@@ -71,7 +71,7 @@ def main() -> None:
     p.add_argument("--lr", type=float, default=5e-4)
     p.add_argument("--weight-decay", type=float, default=0.05)
     p.add_argument("--label-smoothing", type=float, default=0.1)
-    p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--workers", type=int, default=3, help="data workers; on Windows each loads its own copy of PyTorch")
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args()
 

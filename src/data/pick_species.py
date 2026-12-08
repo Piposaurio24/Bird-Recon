@@ -37,7 +37,7 @@ def find_chile_place_id() -> int:
     raise RuntimeError(f"Could not find the country 'Chile' among: {[p.get('display_name') for p in results]}")
 
 
-def species_counts(place_id: int, locale: str) -> list[dict]:
+def species_counts(place_id: int, locale: str, local_names: bool) -> list[dict]:
     data = get(
         "/observations/species_counts",
         place_id=place_id,
@@ -46,7 +46,9 @@ def species_counts(place_id: int, locale: str) -> list[dict]:
         rank="species",
         per_page=500,
         locale=locale,
-        preferred_place_id=place_id,  # Chilean common names, e.g. "Chincol" not "Gorrión Chingolo"
+        # Chilean common names, e.g. "Chincol" not "Gorrión Chingolo". Only for Spanish:
+        # a preferred place overrides the locale, so English would come back in Spanish too.
+        **({"preferred_place_id": place_id} if local_names else {}),
     )
     return data["results"]
 
@@ -60,8 +62,8 @@ def main() -> None:
     place_id = find_chile_place_id()
     print(f"Chile place_id = {place_id}")
 
-    es = species_counts(place_id, "es")
-    en_names = {r["taxon"]["id"]: r["taxon"].get("preferred_common_name") for r in species_counts(place_id, "en")}
+    es = species_counts(place_id, "es", local_names=True)
+    en_names = {r["taxon"]["id"]: r["taxon"].get("preferred_common_name") for r in species_counts(place_id, "en", local_names=False)}
 
     rows = [
         {

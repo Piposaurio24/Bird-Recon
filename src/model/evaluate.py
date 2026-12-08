@@ -64,7 +64,7 @@ def topk_acc(scores: np.ndarray, y: np.ndarray, k: int) -> float:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--name", default="effnet_b0")
-    p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--workers", type=int, default=3, help="data workers; on Windows each loads its own copy of PyTorch")
     args = p.parse_args()
 
     run = RUNS / args.name

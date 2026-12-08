@@ -59,11 +59,13 @@ def plain(text: str | None) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", text))).replace("''", "").strip()
 
 
-def taxa(ids: list[int], locale: str) -> dict[int, dict]:
+def taxa(ids: list[int], locale: str, place: int | None = None) -> dict[int, dict]:
+    """Taxon details. With a place, common names are the ones used there (in any language)."""
     out = {}
     for i in range(0, len(ids), 30):
         chunk = ",".join(map(str, ids[i : i + 30]))
-        for t in api_get(f"/taxa/{chunk}", locale=locale, preferred_place_id=CHILE)["results"]:
+        params = {"locale": locale, **({"preferred_place_id": place} if place else {})}
+        for t in api_get(f"/taxa/{chunk}", **params)["results"]:
             out[t["id"]] = t
     return out
 
@@ -87,12 +89,30 @@ def song(taxon_id: int) -> dict:
     return {}
 
 
+STATUS_WORDS = {
+    "PREOCUPACION MENOR": "LC", "PREOCUPACIÓN MENOR": "LC", "LEAST CONCERN": "LC",
+    "CASI AMENAZADA": "NT", "NEAR THREATENED": "NT",
+    "VULNERABLE": "VU", "EN PELIGRO": "EN", "ENDANGERED": "EN",
+    "EN PELIGRO CRITICO": "CR", "EN PELIGRO CRÍTICO": "CR", "CRITICALLY ENDANGERED": "CR",
+    "DATOS INSUFICIENTES": "DD", "DATA DEFICIENT": "DD", "RARA": "R",
+}
+
+
+def status_code(raw: str) -> str:
+    """Chilean statuses come as words or codes, sometimes both: normalise to the IUCN-style code."""
+    raw = (raw or "").strip().upper()
+    match = re.search(r"\(([A-Z]{2})\)", raw)
+    if match:
+        return match.group(1)
+    return STATUS_WORDS.get(raw, raw)
+
+
 def statuses(t: dict) -> tuple[str, str]:
     iucn, chile = "", ""
     for c in t.get("conservation_statuses", []):
         place = (c.get("place") or {}).get("id")
         if place == CHILE:
-            chile = f"{c.get('status', '').upper()} ({c.get('authority', '')})"
+            chile = status_code(c.get("status"))
         elif not place and "IUCN" in (c.get("authority") or ""):
             iucn = (c.get("status") or "").upper()
     return iucn, chile
@@ -102,7 +122,7 @@ def main() -> None:
     species = pd.read_csv(SPECIES_CSV)
     ids = species["taxon_id"].tolist()
     print(f"Fetching taxon details for {len(ids)} species...")
-    es, en = taxa(ids, "es"), taxa(ids, "en")
+    es, en = taxa(ids, "es", place=CHILE), taxa(ids, "en")
 
     rows = []
     for i, sp in enumerate(species.itertuples(), 1):
