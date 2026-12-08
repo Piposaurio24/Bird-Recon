@@ -32,8 +32,8 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from model.data import BirdPhotos, eval_transform, train_transform  # noqa: E402
-from paths import IMAGES_DIR, RUNS, SPECIES_CSV, SPLITS_CSV  # noqa: E402
+from model.data import BirdPhotos, eval_transform, load_boxes, train_transform  # noqa: E402
+from paths import IMAGES_DIR, PROCESSED, RUNS, SPECIES_CSV, SPLITS_CSV  # noqa: E402
 
 
 def seed_everything(seed: int) -> None:
@@ -73,6 +73,7 @@ def main() -> None:
     p.add_argument("--label-smoothing", type=float, default=0.1)
     p.add_argument("--workers", type=int, default=3, help="data workers; on Windows each loads its own copy of PyTorch")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--crop", action="store_true", help="crop each photo to the detected bird (needs boxes.csv)")
     args = p.parse_args()
 
     seed_everything(args.seed)
@@ -85,9 +86,10 @@ def main() -> None:
     species = species[species["taxon_id"].isin(splits["taxon_id"])].reset_index(drop=True)
     classes = species["taxon_id"].tolist()
     class_index = {t: i for i, t in enumerate(classes)}
+    boxes = load_boxes(PROCESSED / "boxes.csv") if args.crop else None
 
     def loader(split: str, transform, shuffle: bool) -> DataLoader:
-        ds = BirdPhotos(splits[splits["split"] == split], IMAGES_DIR, class_index, transform)
+        ds = BirdPhotos(splits[splits["split"] == split], IMAGES_DIR, class_index, transform, boxes)
         return DataLoader(
             ds,
             batch_size=args.batch_size,
@@ -145,7 +147,13 @@ def main() -> None:
         if val["top1"] > best:
             best = val["top1"]
             torch.save(
-                {"model": args.model, "img_size": args.img_size, "classes": classes, "state_dict": model.state_dict()},
+                {
+                    "model": args.model,
+                    "img_size": args.img_size,
+                    "crop": args.crop,
+                    "classes": classes,
+                    "state_dict": model.state_dict(),
+                },
                 out / "best.pt",
             )
             flag = "  * saved"

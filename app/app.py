@@ -20,6 +20,11 @@ from torchvision import transforms as T
 
 from prior import LocationPrior
 
+try:  # present when the exported model was trained on bird crops
+    from birdcrop import crop, find_birds, load_detector
+except ImportError:
+    crop = None
+
 HERE = Path(__file__).resolve().parent
 
 # --- Model ------------------------------------------------------------------------------
@@ -37,6 +42,9 @@ transform = T.Compose(
         T.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
     ]
 )
+
+USE_CROP = bool(ckpt.get("crop")) and crop is not None
+detector = load_detector("cpu") if USE_CROP else None
 
 META = json.loads((HERE / "model_meta.json").read_text(encoding="utf-8"))
 PRIOR = LocationPrior.from_json((HERE / "prior.json").read_text(encoding="utf-8"))
@@ -122,15 +130,20 @@ def species_card(taxon_id: int, confidence: float) -> str:
 
 def identify(image_path, region, month_name):
     if image_path is None:
-        return {}, "Upload a photo of a bird to start.", None, None, ""
+        return {}, "Upload a photo of a bird to start.", None, None, "", None
 
     exif_lat, exif_month = exif_hints(image_path)
     lat = REGIONS.get(region) if region != UNKNOWN else exif_lat
     month = MONTHS.index(month_name) + 1 if month_name != UNKNOWN else exif_month
 
     image = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
+    image.thumbnail((500, 500))  # the size of the training photos (iNaturalist "medium")
+    seen, found = image, None
+    if USE_CROP:
+        found = find_birds(detector, [image], "cpu")[0]
+        seen = crop(image, found)
     with torch.no_grad():
-        logp = torch.log_softmax(model(transform(image)[None]), dim=1)[0].numpy()
+        logp = torch.log_softmax(model(transform(seen)[None]), dim=1)[0].numpy()
 
     used = []
     if lat is not None or month is not None:
@@ -155,6 +168,8 @@ def identify(image_path, region, month_name):
             + card
         )
     context = f"Used {' and '.join(used)} to adjust the guess." if used else "Photo only (no region or month)."
+    if USE_CROP:
+        context += " Looked at the bird it found (left)." if found else " No bird found by the detector: used the whole photo."
     credits = [f"<sub>{context}"]
     if r["photo_attribution"]:
         credits.append(f"Reference photo: {r['photo_attribution']}")
@@ -162,7 +177,7 @@ def identify(image_path, region, month_name):
         credits.append(f"Recording: {r['sound_attribution']}")
     credits = " · ".join(credits) + "</sub>"
 
-    return labels, card, r["photo_url"] or None, r.get("sound_url") or None, credits
+    return labels, card, r["photo_url"] or None, r.get("sound_url") or None, credits, seen if found else None
 
 
 with gr.Blocks(title="Chile Bird ID") as demo:
@@ -180,6 +195,7 @@ with gr.Blocks(title="Chile Bird ID") as demo:
                 region = gr.Dropdown([UNKNOWN, *REGIONS], value=UNKNOWN, label="Region (optional)")
                 month = gr.Dropdown([UNKNOWN, *MONTHS], value=UNKNOWN, label="Month (optional)")
             button = gr.Button("Identify", variant="primary")
+            looked_at = gr.Image(label="What the model looked at", interactive=False, height=200, visible=USE_CROP)
         with gr.Column():
             top5 = gr.Label(num_top_classes=5, label="Top 5")
             card = gr.Markdown()
@@ -189,7 +205,7 @@ with gr.Blocks(title="Chile Bird ID") as demo:
             credits = gr.Markdown()
 
     inputs = [photo, region, month]
-    outputs = [top5, card, ref_photo, song, credits]
+    outputs = [top5, card, ref_photo, song, credits, looked_at]
     button.click(identify, inputs, outputs)
     for component in inputs:
         component.change(identify, inputs, outputs)

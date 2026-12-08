@@ -39,14 +39,14 @@ from sklearn.metrics import confusion_matrix  # noqa: E402
 from torch.utils.data import DataLoader  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from model.data import BirdPhotos, eval_transform  # noqa: E402
+from model.data import BirdPhotos, eval_transform, load_boxes  # noqa: E402
 from model.prior import LocationPrior  # noqa: E402
-from paths import IMAGES_DIR, RUNS, SPECIES_CSV, SPLITS_CSV  # noqa: E402
+from paths import IMAGES_DIR, PROCESSED, RUNS, SPECIES_CSV, SPLITS_CSV  # noqa: E402
 
 
 @torch.no_grad()
-def predict(model, frame, class_index, img_size, device, workers) -> np.ndarray:
-    ds = BirdPhotos(frame, IMAGES_DIR, class_index, eval_transform(img_size))
+def predict(model, frame, class_index, img_size, device, workers, boxes=None) -> np.ndarray:
+    ds = BirdPhotos(frame, IMAGES_DIR, class_index, eval_transform(img_size), boxes)
     dl = DataLoader(ds, batch_size=128, num_workers=workers, pin_memory=True)
     out = []
     for x, _ in dl:
@@ -87,9 +87,10 @@ def main() -> None:
     y_val = val["taxon_id"].map(class_index).to_numpy()
     y_test = test["taxon_id"].map(class_index).to_numpy()
 
-    print("Predicting val and test...")
-    logp_val = predict(model, val, class_index, ckpt["img_size"], device, args.workers)
-    logp_test = predict(model, test, class_index, ckpt["img_size"], device, args.workers)
+    boxes = load_boxes(PROCESSED / "boxes.csv") if ckpt.get("crop") else None
+    print(f"Predicting val and test{' (cropped to detected birds)' if boxes else ''}...")
+    logp_val = predict(model, val, class_index, ckpt["img_size"], device, args.workers, boxes)
+    logp_test = predict(model, test, class_index, ckpt["img_size"], device, args.workers, boxes)
 
     # --- Ablation: add the place + season prior, weight chosen on val -------------------
     prior = LocationPrior.fit(splits[splits["split"] == "train"], classes)

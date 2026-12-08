@@ -76,3 +76,31 @@ def test_prior_json_round_trip():
     prior = prior_fixture()
     again = LocationPrior.from_json(prior.to_json())
     assert np.allclose(prior.probs(-20.0, 7), again.probs(-20.0, 7))
+
+
+from PIL import Image  # noqa: E402
+
+from model.birdcrop import crop  # noqa: E402
+
+
+def test_crop_without_box_returns_whole_photo():
+    im = Image.new("RGB", (500, 300))
+    assert crop(im, None).size == (500, 300)
+
+
+def test_crop_is_square_with_margin_and_stays_inside():
+    im = Image.new("RGB", (500, 300))
+    out = crop(im, (200, 100, 260, 140, 0.9))  # 60 x 40 box
+    assert out.size[0] == out.size[1] == 90  # 60 * (1 + 2 * 0.25)
+
+
+def test_crop_near_edge_is_shifted_not_cut():
+    im = Image.new("RGB", (500, 300))
+    out = crop(im, (480, 280, 500, 300, 0.9))  # tiny box in the corner -> 64 px minimum
+    assert out.size == (64, 64)
+
+
+def test_crop_never_larger_than_photo():
+    im = Image.new("RGB", (500, 300))
+    out = crop(im, (0, 0, 500, 300, 0.9))
+    assert out.size[0] <= 500 and out.size[1] <= 300
