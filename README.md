@@ -59,6 +59,7 @@ src/
   model/analyze_final.py      7. confidence intervals, calibration, flip TTA check
   model/prior.py                 the place + season prior
   export_app.py               8. copy a run into app/
+  deploy_space.py             9. upload app/ to a Hugging Face Space
 app/                          the Hugging Face Space (self-contained)
 results/                      metrics for every run
 reports/                      PDF summary and the script that builds it
@@ -85,6 +86,7 @@ python src/model/analyze_final.py                  # bootstrap CIs, temperature 
 python src/model/train.py --name effnet_b0_crop --crop && python src/model/evaluate.py --name effnet_b0_crop
 python src/export_app.py --name bioclip_ft_crop
 python app/app.py                                  # http://127.0.0.1:7860
+python src/deploy_space.py                         # needs a Hugging Face token (hf auth login)
 
 pytest -q
 ```
