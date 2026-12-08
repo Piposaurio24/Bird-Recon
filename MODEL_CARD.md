@@ -3,9 +3,9 @@
 ## Model
 
 - **Task:** given a photo of a bird seen in Chile, name the species, out of 75.
-- **Pipeline:** Faster R-CNN (ResNet-50 FPN v2, COCO weights, torchvision) finds the bird and crops a square around it with a 25% margin, or keeps the whole photo if no bird is found. Then the BioCLIP ViT-B/16 image encoder (frozen) produces an embedding, and a multinomial logistic regression (scikit-learn, C = 1) gives 75 class probabilities. Optionally, a latitude-band × season prior is added in log space, with a weight of 0.2 chosen on validation.
-- **Size:** detector 43M parameters, BioCLIP 150M (both downloaded at start-up), classifier head 38K. About 2 s per photo on a laptop CPU.
-- **Version:** run `bioclip_probe_crop`, 8 December 2026.
+- **Pipeline:** Faster R-CNN (ResNet-50 FPN v2, COCO weights, torchvision) finds the bird and crops a square around it with a 25% margin, or keeps the whole photo if no bird is found. Then the BioCLIP ViT-B/16 image encoder produces a unit-length embedding, and a linear layer gives 75 class probabilities. The layer was initialised from a logistic regression on frozen embeddings, then encoder and layer were fine-tuned together (AdamW, top-block LR 3e-5 with layer-wise decay 0.75, head LR 3e-4, cosine schedule, label smoothing 0.1, 8 epochs, best epoch on validation; a WiSE-FT blend with the original weights was tried on validation and not needed). Optionally, a latitude-band × season prior is added in log space, with a weight of 0.5 chosen on validation.
+- **Size:** detector 43M parameters (downloaded at start-up), fine-tuned BioCLIP image encoder 86M and head 38K (`model.pt`, 173 MB in fp16). About 3 s per photo on a laptop CPU.
+- **Version:** run `bioclip_ft_crop`, 8 December 2026.
 
 ## Intended use
 
@@ -23,12 +23,12 @@ Test set: 4,362 photos from 3,373 observations, scored once.
 
 | | Top-1 | Top-5 |
 |---|---|---|
-| Photo only | 86.9% | 95.4% |
-| Photo + region & month | 88.5% | 95.9% |
+| Photo only | 90.7% | 96.3% |
+| Photo + region & month | 91.7% | 96.6% |
 
-Lowest per-species top-1, photo only: Gray-hooded Sierra-Finch 62%, Black-chested Buzzard-Eagle 64%, Austral Blackbird 68%, Turkey Vulture 73%, Neotropic Cormorant 73%, Harris's Hawk 74%. The most common confusion is Gray-hooded → Patagonian Sierra-Finch (15 of 63 test photos).
+Lowest per-species top-1, photo only: Black-chested Buzzard-Eagle 74%, Gray-hooded Sierra-Finch 76%, Turkey Vulture 76%, Neotropic Cormorant 78%, Patagonian Sierra-Finch 78%, Austral Blackbird 80%. The most common confusions are Patagonian → Gray-hooded Sierra-Finch (13 of 67 test photos) and the reverse (11 of 63).
 
-Comparisons with EfficientNet-B0 and BioCLIP zero-shot, with and without cropping, are in the [README](README.md) and [results/](results/).
+Comparisons with the frozen-BioCLIP linear probe (86.9%), EfficientNet-B0 and BioCLIP zero-shot, with and without cropping, are in the [README](README.md) and [results/](results/).
 
 ## Limitations
 

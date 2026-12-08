@@ -28,25 +28,33 @@ except ImportError:
 HERE = Path(__file__).resolve().parent
 
 # --- Model ------------------------------------------------------------------------------
-# Two kinds of exported model:
-#   "bioclip_probe": frozen BioCLIP image encoder + a linear layer (logistic regression)
+# Three kinds of exported model:
+#   "bioclip_probe":    frozen BioCLIP image encoder + a linear layer (logistic regression)
+#   "bioclip_finetune": BioCLIP image encoder + linear layer, all fine-tuned
 #   anything else:   a fine-tuned timm network (e.g. EfficientNet-B0)
 ckpt = torch.load(HERE / "model.pt", map_location="cpu")
 CLASSES: list[int] = ckpt["classes"]
 
-if ckpt.get("kind") == "bioclip_probe":
+if ckpt.get("kind") in ("bioclip_probe", "bioclip_finetune"):
     import open_clip
 
     clip_model, _, transform = open_clip.create_model_and_transforms(ckpt["model"])
     clip_model.eval()
-    head = torch.nn.Linear(ckpt["weight"].shape[1], len(CLASSES))
-    head.weight.data, head.bias.data = ckpt["weight"].float(), ckpt["bias"].float()
+    if ckpt["kind"] == "bioclip_finetune":  # encoder and head both trained on our photos
+        state = {k: v.float() for k, v in ckpt["state_dict"].items()}
+        clip_model.visual.load_state_dict({k[7:]: v for k, v in state.items() if k.startswith("visual.")})
+        weight, bias = state["head.weight"], state["head.bias"]
+        MODEL_NAME = "BioCLIP, fine-tuned"
+    else:  # frozen encoder + logistic regression
+        weight, bias = ckpt["weight"].float(), ckpt["bias"].float()
+        MODEL_NAME = "BioCLIP + linear probe"
+    head = torch.nn.Linear(weight.shape[1], len(CLASSES))
+    head.weight.data, head.bias.data = weight, bias
 
     def model(x: torch.Tensor) -> torch.Tensor:
         features = torch.nn.functional.normalize(clip_model.encode_image(x), dim=-1)
         return head(features)
 
-    MODEL_NAME = "BioCLIP + linear probe"
 else:
     import timm
 

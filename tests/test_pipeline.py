@@ -115,3 +115,35 @@ def test_committed_split_has_no_leakage():
     assert df["photo_id"].is_unique, "a photo appears twice"
     assert df.groupby("observation_id")["split"].nunique().max() == 1, "an observation spans two splits"
     assert (df.groupby("taxon_id")["split"].nunique() == 3).all(), "a species is missing from a split"
+
+
+def tiny_bioclip_classifier():
+    open_clip = pytest.importorskip("open_clip")
+    import torch
+
+    from model.finetune_bioclip import Classifier
+
+    visual = open_clip.transformer.VisionTransformer(image_size=32, patch_size=16, width=64, layers=3, heads=2,
+                                                     mlp_ratio=2.0, output_dim=16)
+    return Classifier(visual, torch.randn(5, 16), torch.zeros(5))
+
+
+def test_layer_decay_groups_cover_every_parameter_once():
+    from model.finetune_bioclip import param_groups
+
+    model = tiny_bioclip_classifier()
+    groups = param_groups(model, lr=1e-4, head_lr=1e-3, decay=0.5, wd=0.05)
+    ids = [id(p) for g in groups for p in g["params"]]
+    assert len(ids) == len(set(ids)) == len(list(model.parameters()))
+    lrs = {id(p): g["lr"] for g in groups for p in g["params"]}
+    assert lrs[id(model.head.weight)] == 1e-3
+    assert lrs[id(model.visual.proj)] == 1e-4  # top of the encoder gets the full rate
+    assert lrs[id(model.visual.conv1.weight)] == pytest.approx(1e-4 * 0.5**4)  # 3 blocks + embedding
+
+
+def test_wise_ft_blend_endpoints():
+    from model.finetune_bioclip import blend
+
+    a, b = tiny_bioclip_classifier().state_dict(), tiny_bioclip_classifier().state_dict()
+    for k in a:
+        assert (blend(a, b, 0.0)[k] == a[k]).all() and (blend(a, b, 1.0)[k] == b[k]).all()

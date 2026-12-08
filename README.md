@@ -6,7 +6,7 @@ The project covers the full ML pipeline: data collection from iNaturalist, a lea
 
 ## Results
 
-All models are scored once, on the same **4,362 test photos from 3,373 sightings** they never saw. Settings such as the region & month weight and the probe's regularisation are chosen on the validation set.
+All models are scored once, on the same **4,362 test photos from 3,373 sightings** they never saw. Settings such as the region & month weight and the probe's regularisation, the best fine-tuning epoch and the WiSE-FT blend are chosen on the validation set.
 
 | Model | Input | Top-1 | Top-5 | Top-1 + region & month |
 |---|---|---|---|---|
@@ -15,28 +15,30 @@ All models are scored once, on the same **4,362 test photos from 3,373 sightings
 | EfficientNet-B0, fine-tuned | whole photo | 77.7% | 90.4% | 79.4% |
 | EfficientNet-B0, fine-tuned | cropped to bird | 83.5% | 92.3% | 84.8% |
 | BioCLIP + linear probe | whole photo | 84.3% | 95.2% | 85.9% |
-| **BioCLIP + linear probe** | **cropped to bird** | **86.9%** | **95.4%** | **88.5%** |
+| BioCLIP + linear probe | cropped to bird | 86.9% | 95.4% | 88.5% |
+| **BioCLIP, fine-tuned end to end** | **cropped to bird** | **90.7%** | **96.3%** | **91.7%** |
 
 The demo uses the last row.
 
 **What I learned**
 
 - **Choosing the pretrained model mattered most.** A logistic regression on frozen [BioCLIP](https://imageomics.github.io/bioclip/) features beats fully fine-tuning an ImageNet EfficientNet by 7 points. The probe fits in 5 seconds after one pass of BioCLIP over the photos, compared with 30 minutes of GPU fine-tuning. BioCLIP saw 10M images of living things, while ImageNet has only a few dozen bird classes.
+- **Then fine-tune it carefully.** Training all of BioCLIP's weights adds another 3.8 points (86.9% → 90.7%), mostly on look-alikes: Harris's Hawk 74% → 89%, Gray-hooded Sierra-Finch 62% → 76%. The recipe protects what BioCLIP already knows: start from the linear probe (LP-FT), give lower layers smaller learning rates, and check a blend with the original weights on validation (WiSE-FT; the unblended model won here). 8 epochs take about 45 minutes on a laptop RTX 4050. 58 species improved and 7 got worse: six by one test photo, and Patagonian Sierra-Finch by 10 points as its look-alike, the Gray-hooded, gained 14.
 - **Find the bird first.** Citizen-science photos often show a speck in the sky or a gull far out at sea. A COCO-pretrained Faster R-CNN finds a bird in 94% of the photos; cropping to it adds 2.6 to 5.8 points to every model.
-- **Where and when helps a little.** A simple prior, p(species | latitude band, season), adds about 1.5 points. On its own it gets only 5.8% top-1, but it breaks ties between look-alikes.
+- **Where and when helps a little.** A simple prior, p(species | latitude band, season), adds 1 to 3 points. On its own it gets only 5.8% top-1, but it breaks ties between look-alikes.
 - **The remaining errors are mostly hard cases**: look-alike pairs that birders also confuse (Patagonian vs. Gray-hooded Sierra-Finch, Austral Blackbird vs. Shiny Cowbird, the large hawks), plus photos with no usable view of the bird (a feather, footprints, a shot through binoculars). These are valid evidence on iNaturalist but unfair to a classifier.
 - **Check the data, not just the code.** 13 photos were attached to more than one iNaturalist sighting, sometimes of different species, and 6 of them sat in two splits. They are now dropped, and a test checks the split.
 
-Per-run metrics, per-species accuracy, confusion matrices and training curves are in [results/](results/), and a 3-page summary is in [reports/](reports/).
+Per-run metrics, per-species accuracy, confusion matrices and training curves are in [results/](results/), and PDF summaries are in [reports/](reports/) (the latest is `summary_2026-12-08.pdf`).
 
 ## How it works
 
 1. **Data.** The 75 bird species with the most research-grade iNaturalist observations in Chile, up to 300 observations each, and up to 2 Creative Commons photos per observation: 29,046 photos in total. Every photo keeps its license and credit.
 2. **Split by observation, not by image.** Two photos of one observation are usually the same bird in the same light. Each observation goes wholly into train, validation or test (70 / 15 / 15 per species).
 3. **Detect.** Faster R-CNN (ResNet-50 FPN v2, COCO) finds the most confident "bird" box. The crop is a square around it with a 25% margin, so some context survives. If no bird is found, the whole photo is used.
-4. **Classify.** BioCLIP's image encoder (ViT-B/16) turns the crop into a 512-number embedding; a logistic regression trained on the 20,353 training embeddings maps it to the 75 species.
+4. **Classify.** BioCLIP's image encoder (ViT-B/16) turns the crop into a 512-number embedding, and a linear layer maps it to the 75 species. The layer starts as a logistic regression fitted on frozen embeddings; then the encoder and layer are fine-tuned together on the 20,353 training crops (AdamW, layer-wise learning-rate decay 0.75, cosine schedule, label smoothing, 8 epochs; the best epoch is picked on validation).
 5. **Where and when.** Chile is 4,300 km long and 180 km wide, so latitude captures most of its geography. Counts of training observations per 3° latitude band and season give p(species | place, season). This is added to the classifier's log-probabilities with a weight chosen on validation.
-6. **Demo.** A Gradio app returns the top 5, the Chilean name, conservation status (IUCN and Chile's), a short fact, a reference photo and a recording, and shows the crop it looked at. Region and month are optional; GPS and date are read from the photo when present. It takes about 2 s per photo on a CPU.
+6. **Demo.** A Gradio app returns the top 5, the Chilean name, conservation status (IUCN and Chile's), a short fact, a reference photo and a recording, and shows the crop it looked at. Region and month are optional; GPS and date are read from the photo when present. It takes about 3 s per photo on a laptop CPU.
 
 ## Repository
 
@@ -50,6 +52,7 @@ src/
   data/detect_birds.py        5. bird boxes for every photo
   model/birdcrop.py              detector + crop, shared with the app
   model/bioclip_baselines.py  6. BioCLIP zero-shot and linear probe
+  model/finetune_bioclip.py   6. fine-tune BioCLIP end to end (the demo model)
   model/train.py              6. fine-tune a timm model (EfficientNet-B0)
   model/evaluate.py           7. test metrics, prior ablation, confusion matrix
   model/prior.py                 the place + season prior
@@ -74,9 +77,10 @@ python src/data/download_photos.py --images-dir "$BIRD_IMAGES_DIR"   # ~1 hour
 python src/data/make_splits.py
 python src/data/build_species_info.py
 python src/data/detect_birds.py                    # ~45 min on an RTX 4050
-python src/model/bioclip_baselines.py --crop       # the demo model
+python src/model/bioclip_baselines.py --crop       # zero-shot + linear probe
+python src/model/finetune_bioclip.py --crop        # the demo model, ~45 min on an RTX 4050
 python src/model/train.py --name effnet_b0_crop --crop && python src/model/evaluate.py --name effnet_b0_crop
-python src/export_app.py --name bioclip_probe_crop
+python src/export_app.py --name bioclip_ft_crop
 python app/app.py                                  # http://127.0.0.1:7860
 
 pytest -q
