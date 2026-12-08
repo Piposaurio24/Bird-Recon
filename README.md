@@ -1,6 +1,12 @@
 # Chile Bird ID
 
+[![tests](https://github.com/Piposaurio24/Bird-Recon/actions/workflows/tests.yml/badge.svg)](https://github.com/Piposaurio24/Bird-Recon/actions/workflows/tests.yml)
+
 Upload a photo of a bird seen in Chile and get back the species, its Chilean name, conservation status, a short fact and its song.
+
+![The app identifying a Magellanic Woodpecker half-hidden in branches, then adding region and month](docs/demo.gif)
+
+<sub>Demo photo: (c) Jorge Herreros de Lartundo, CC BY, via iNaturalist (a test-set photo the model never trained on). Reference photo and song in the app: iNaturalist contributors, credited in the app.</sub>
 
 The project covers the full ML pipeline: data collection from iNaturalist, a leak-free split, transfer learning, a detector in front of the classifier, honest evaluation on a held-out test set, and a demo you can click.
 
@@ -63,7 +69,8 @@ src/
 app/                          the Hugging Face Space (self-contained)
 results/                      metrics for every run
 reports/                      PDF summary and the script that builds it
-tests/                        split, prior and crop tests
+tests/                        split, prior, crop, fine-tuning and calibration tests (run on every push)
+tools/record_demo.py          records docs/demo.gif from the running app
 ```
 
 ## Reproduce

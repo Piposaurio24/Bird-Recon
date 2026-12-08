@@ -17,3 +17,5 @@ pytest==9.2.0
 # PDF reports only
 reportlab==5.1.3
 pypdfium2==5.15.2
+# demo GIF only (tools/record_demo.py, uses the installed Microsoft Edge)
+playwright==1.65.3
