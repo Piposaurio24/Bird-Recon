@@ -104,3 +104,14 @@ def test_crop_never_larger_than_photo():
     im = Image.new("RGB", (500, 300))
     out = crop(im, (0, 0, 500, 300, 0.9))
     assert out.size[0] <= 500 and out.size[1] <= 300
+
+
+SPLITS = Path(__file__).resolve().parents[1] / "data" / "processed" / "splits.csv"
+
+
+@pytest.mark.skipif(not SPLITS.exists(), reason="splits.csv not built yet")
+def test_committed_split_has_no_leakage():
+    df = pd.read_csv(SPLITS)
+    assert df["photo_id"].is_unique, "a photo appears twice"
+    assert df.groupby("observation_id")["split"].nunique().max() == 1, "an observation spans two splits"
+    assert (df.groupby("taxon_id")["split"].nunique() == 3).all(), "a species is missing from a split"

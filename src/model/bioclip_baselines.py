@@ -93,13 +93,18 @@ def main() -> None:
     feats, labels = {}, {}
     for split in ("train", "val", "test"):
         frame = splits[splits["split"] == split].reset_index(drop=True)
-        cache = cache_dir / f"emb_{split}{suffix}.npy"
-        if cache.exists():
-            feats[split] = np.load(cache)
-        else:
-            print(f"Embedding {split} ({len(frame)} photos{', cropped' if boxes else ''})...", flush=True)
-            feats[split] = embed(model, transform, frame, boxes, device, args.workers)
-            np.save(cache, feats[split])
+        cache = cache_dir / f"emb_{split}{suffix}.npz"  # keyed by photo id, so it survives split edits
+        cached = dict(np.load(cache)) if cache.exists() else {"ids": np.array([], int), "emb": np.zeros((0, 512))}
+        known = dict(zip(cached["ids"].tolist(), range(len(cached["ids"]))))
+        missing = frame[~frame["photo_id"].isin(known)]
+        if len(missing):
+            print(f"Embedding {len(missing)} {split} photos{', cropped' if boxes else ''}...", flush=True)
+            new = embed(model, transform, missing, boxes, device, args.workers)
+            cached = {"ids": np.concatenate([cached["ids"], missing["photo_id"].to_numpy()]),
+                      "emb": np.concatenate([cached["emb"], new])}
+            np.savez(cache, **cached)
+            known = dict(zip(cached["ids"].tolist(), range(len(cached["ids"]))))
+        feats[split] = cached["emb"][[known[i] for i in frame["photo_id"]]]
         labels[split] = frame["taxon_id"].map(index).to_numpy()
 
     # --- Zero-shot -------------------------------------------------------------------------

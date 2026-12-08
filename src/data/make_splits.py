@@ -58,10 +58,20 @@ def main() -> None:
     df = df[ok].copy()
 
     df["split"] = assign_splits(df)
+
+    # A few photos are attached to several observations on iNaturalist, often a mixed flock
+    # used as evidence for more than one species. They would carry conflicting labels and
+    # could sit in two splits at once, so drop them. Dropping after assigning splits keeps
+    # every other photo's split unchanged.
+    shared = df["photo_id"].duplicated(keep=False)
+    if shared.any():
+        print(f"Dropping {shared.sum()} rows: {df.loc[shared, 'photo_id'].nunique()} photos shared by several observations")
+    df = df[~shared].copy()
     df["month"] = pd.to_datetime(df["observed_on"], errors="coerce").dt.month
 
-    # Sanity check: no observation may appear in two splits.
+    # Sanity checks: no observation in two splits, no photo twice.
     assert df.groupby("observation_id")["split"].nunique().max() == 1
+    assert df["photo_id"].is_unique
 
     df.to_csv(SPLITS_CSV, index=False, encoding="utf-8")
     print(f"{len(df)} photos -> {SPLITS_CSV}")
