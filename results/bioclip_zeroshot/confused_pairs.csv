@@ -1,0 +1,607 @@
+true,predicted,count
+Gray-hooded Sierra-Finch,Patagonian Sierra-Finch,33
+Inca Tern,Blackish Oystercatcher,18
+Austral Blackbird,Shiny Cowbird,18
+Yellow-billed Teal,Yellow-billed Pintail,17
+Harris's Hawk,Variable Hawk,14
+Andean Condor,Turkey Vulture,14
+Black-chested Buzzard-Eagle,Variable Hawk,11
+Oasis Hummingbird,Green-backed Firecrown,11
+Oasis Hummingbird,Southern Giant-Hummingbird,11
+Snowy Egret,Great Egret,11
+Blackish Oystercatcher,American Oystercatcher,10
+Harris's Hawk,American Kestrel,9
+Andean Condor,Black Vulture,9
+Cocoi Heron,Great Egret,9
+Chiloe Wigeon,Yellow-billed Teal,9
+Variable Hawk,Black-chested Buzzard-Eagle,8
+Black Vulture,Turkey Vulture,8
+Peruvian Booby,Peruvian Pelican,8
+Inca Tern,Red-legged Cormorant,8
+Red-legged Cormorant,Peruvian Pelican,7
+Magellanic Horned Owl,Burrowing Owl,7
+Inca Tern,Gray Gull,7
+Neotropic Cormorant,Black Vulture,6
+Black-chested Buzzard-Eagle,Turkey Vulture,6
+Chiloe Wigeon,Crested Duck,6
+Chimango Caracara,American Kestrel,6
+Spectacled Tyrant,Austral Blackbird,6
+Yellow-winged Blackbird,Spectacled Tyrant,6
+Cocoi Heron,Black-crowned Night Heron,6
+Inca Tern,Kelp Gull,6
+Yellow-winged Blackbird,Austral Blackbird,6
+Chiloe Wigeon,Yellow-billed Pintail,6
+Green-backed Firecrown,Southern House Wren,6
+Great Egret,Snowy Egret,6
+Yellow-billed Pintail,Yellow-billed Teal,6
+Oasis Hummingbird,Monk Parakeet,6
+Striped Woodpecker,Chilean Flicker,6
+Yellow-winged Blackbird,Long-tailed Meadowlark,5
+Mourning Sierra-Finch,House Sparrow,5
+Gray Gull,Brown-hooded Gull,5
+Southern Giant-Hummingbird,Green-backed Firecrown,5
+Black-chested Buzzard-Eagle,American Kestrel,5
+Monk Parakeet,House Sparrow,5
+Austral Blackbird,Black Vulture,5
+Tufted Tit-Tyrant,White-crested Elaenia,5
+Turkey Vulture,Black Vulture,5
+Chilean Mockingbird,Diuca Finch,4
+Thorn-tailed Rayadito,House Sparrow,4
+American Kestrel,Monk Parakeet,4
+Chilean Swallow,House Sparrow,4
+Striped Woodpecker,Southern House Wren,4
+Chilean Swallow,Diuca Finch,4
+Yellow-winged Blackbird,Shiny Cowbird,4
+Austral Pygmy-Owl,American Kestrel,4
+Crested Duck,Yellow-billed Pintail,4
+Variable Hawk,American Kestrel,4
+Coscoroba Swan,Black-necked Swan,4
+Chimango Caracara,Crested Caracara,4
+House Sparrow,Shiny Cowbird,4
+Chimango Caracara,Shiny Cowbird,3
+Black-chested Buzzard-Eagle,Black Vulture,3
+Thorn-tailed Rayadito,Southern House Wren,3
+Thorn-tailed Rayadito,Green-backed Firecrown,3
+Chilean Flicker,Long-tailed Meadowlark,3
+Harris's Hawk,Chimango Caracara,3
+Kelp Gull,Gray Gull,3
+House Sparrow,Rufous-collared Sparrow,3
+Turkey Vulture,Andean Condor,3
+Chimango Caracara,Monk Parakeet,3
+Black-chinned Siskin,Green-backed Firecrown,3
+Red-gartered Coot,Crested Duck,3
+Southern House Wren,House Sparrow,3
+Shiny Cowbird,Austral Blackbird,3
+Chilean Swallow,American Kestrel,3
+Mourning Sierra-Finch,Rufous-collared Sparrow,3
+Imperial Shag,Kelp Gull,3
+Black-chinned Siskin,Monk Parakeet,3
+Inca Tern,Peruvian Pelican,3
+Mourning Sierra-Finch,California Quail,3
+Diuca Finch,American Kestrel,3
+Yellow-winged Blackbird,Dark-bellied Cinclodes,3
+Inca Tern,American Oystercatcher,3
+Yellow-winged Blackbird,Rufous-collared Sparrow,3
+Brown-hooded Gull,Kelp Gull,3
+Eared Dove,House Sparrow,3
+Peruvian Booby,Kelp Gull,3
+Black-chested Buzzard-Eagle,Harris's Hawk,3
+Black-chested Buzzard-Eagle,Black-crowned Night Heron,3
+Chilean Flicker,Ringed Kingfisher,3
+Southern Lapwing,Austral Blackbird,3
+Chilean Mockingbird,Shiny Cowbird,3
+Austral Pygmy-Owl,House Sparrow,3
+Red-legged Cormorant,Neotropic Cormorant,3
+Patagonian Sierra-Finch,Gray-hooded Sierra-Finch,3
+Southern Giant-Hummingbird,Southern House Wren,2
+Southern Giant-Hummingbird,Monk Parakeet,2
+Black-chested Buzzard-Eagle,House Sparrow,2
+Black-chested Buzzard-Eagle,Black-necked Stilt,2
+Black-chested Buzzard-Eagle,Chimango Caracara,2
+Magellanic Woodpecker,Green-backed Firecrown,2
+Neotropic Cormorant,Black-crowned Night Heron,2
+Neotropic Cormorant,Andean Condor,2
+Chilean Mockingbird,American Kestrel,2
+Harris's Hawk,Rufous-tailed Plantcutter,2
+Austral Pygmy-Owl,Rufous-tailed Plantcutter,2
+Southern Lapwing,Black-crowned Night Heron,2
+Southern Lapwing,Austral Thrush,2
+Chilean Flicker,Thorn-tailed Rayadito,2
+Southern Lapwing,California Quail,2
+Southern Lapwing,Black-necked Stilt,2
+Oasis Hummingbird,House Sparrow,2
+Chilean Flicker,Turkey Vulture,2
+Chilean Flicker,Southern Lapwing,2
+Rufous-collared Sparrow,Thorn-tailed Rayadito,2
+Rufous-collared Sparrow,Mourning Sierra-Finch,2
+Ringed Kingfisher,Patagonian Sierra-Finch,2
+Chilean Mockingbird,House Sparrow,2
+Rufous-collared Sparrow,House Sparrow,2
+Austral Thrush,House Sparrow,2
+Austral Thrush,Eared Dove,2
+Neotropic Cormorant,Great Grebe,2
+Neotropic Cormorant,Red-legged Cormorant,2
+Long-tailed Meadowlark,Rufous-tailed Plantcutter,2
+Harris's Hawk,Black-crowned Night Heron,2
+California Quail,Eared Dove,2
+Gray-hooded Sierra-Finch,House Sparrow,2
+Shiny Cowbird,Turkey Vulture,2
+Gray Gull,Yellow-billed Pintail,2
+Inca Tern,Brown-hooded Gull,2
+Inca Tern,Fire-eyed Diucon,2
+Mourning Sierra-Finch,Spectacled Tyrant,2
+Mourning Sierra-Finch,Shiny Cowbird,2
+California Quail,Dark-bellied Cinclodes,2
+Brown-hooded Gull,Gray Gull,2
+Diuca Finch,House Sparrow,2
+Diuca Finch,Shiny Cowbird,2
+White-crested Elaenia,Monk Parakeet,2
+Long-tailed Meadowlark,California Quail,2
+Peruvian Booby,Upland Goose,2
+Eared Dove,Diuca Finch,2
+Red-legged Cormorant,Yellow-billed Pintail,2
+Red-legged Cormorant,Ringed Kingfisher,2
+Neotropic Cormorant,Imperial Shag,2
+Peruvian Booby,Great Grebe,2
+Yellow-billed Teal,Snowy Egret,2
+Cocoi Heron,Turkey Vulture,2
+Yellow-billed Teal,Crested Duck,2
+White-crested Elaenia,Green-backed Firecrown,2
+Burrowing Owl,California Quail,2
+Diuca Finch,Spectacled Tyrant,2
+Brown-hooded Gull,Black-necked Swan,2
+Hudsonian Whimbrel,Black-necked Stilt,2
+Black-faced Ibis,Crested Caracara,2
+Crested Caracara,Monk Parakeet,2
+Chiloe Wigeon,Black-necked Swan,2
+Andean Condor,Upland Goose,2
+Upland Goose,Crested Duck,2
+Tufted Tit-Tyrant,Green-backed Firecrown,2
+Upland Goose,Kelp Gull,2
+Upland Goose,Blackish Oystercatcher,2
+Great Egret,Black-crowned Night Heron,2
+Black-faced Ibis,Turkey Vulture,2
+Black-necked Swan,Coscoroba Swan,2
+House Sparrow,Diuca Finch,2
+Fire-eyed Diucon,White-crested Elaenia,2
+Fire-eyed Diucon,Diuca Finch,2
+Black-faced Ibis,Yellow-billed Teal,2
+Tufted Tit-Tyrant,Black-crowned Night Heron,2
+Rufous-tailed Plantcutter,Eared Dove,2
+Rufous-tailed Plantcutter,Spectacled Tyrant,2
+Black-chinned Siskin,Patagonian Sierra-Finch,2
+Red-gartered Coot,Yellow-billed Pintail,2
+Red-gartered Coot,Great Grebe,2
+Imperial Shag,Peruvian Booby,2
+Imperial Shag,Black-crowned Night Heron,2
+Imperial Shag,Peruvian Pelican,2
+Variable Hawk,Harris's Hawk,2
+Spectacled Tyrant,American Kestrel,2
+Green-backed Firecrown,Oasis Hummingbird,2
+Magellanic Horned Owl,Rufous-collared Sparrow,2
+Black-crowned Night Heron,Black Vulture,2
+Spectacled Tyrant,Shiny Cowbird,2
+Chimango Caracara,Harris's Hawk,2
+Kelp Gull,Black-necked Stilt,2
+Magellanic Horned Owl,Chilean Flicker,1
+Kelp Gull,Black Vulture,1
+Chimango Caracara,Rufous-collared Sparrow,1
+Chimango Caracara,Eared Dove,1
+Chimango Caracara,Turkey Vulture,1
+Chimango Caracara,Rufous-tailed Plantcutter,1
+Oasis Hummingbird,Crested Caracara,1
+Oasis Hummingbird,Imperial Shag,1
+Oasis Hummingbird,Fire-eyed Diucon,1
+Oasis Hummingbird,Diuca Finch,1
+Oasis Hummingbird,Eared Dove,1
+Chilean Flicker,Spectacled Tyrant,1
+Chilean Flicker,Striped Woodpecker,1
+Chilean Flicker,White-crested Elaenia,1
+Chilean Flicker,California Quail,1
+Rufous-collared Sparrow,Southern House Wren,1
+Rufous-collared Sparrow,Green-backed Firecrown,1
+Southern Lapwing,Crested Duck,1
+Southern Lapwing,Yellow-billed Teal,1
+Southern Lapwing,Burrowing Owl,1
+Southern Lapwing,Black Vulture,1
+Southern Lapwing,House Sparrow,1
+Imperial Shag,Turkey Vulture,1
+Red-gartered Coot,Spectacled Tyrant,1
+Red-gartered Coot,Black-necked Swan,1
+Black-chinned Siskin,Yellow-winged Blackbird,1
+Black-chinned Siskin,Gray-hooded Sierra-Finch,1
+Rufous-tailed Plantcutter,Shiny Cowbird,1
+Rufous-tailed Plantcutter,Long-tailed Meadowlark,1
+Rufous-tailed Plantcutter,Rufous-collared Sparrow,1
+Black-crowned Night Heron,Spectacled Tyrant,1
+Black-crowned Night Heron,Monk Parakeet,1
+Black-crowned Night Heron,Harris's Hawk,1
+Black-crowned Night Heron,Yellow-billed Teal,1
+Black-crowned Night Heron,Fire-eyed Diucon,1
+Green-backed Firecrown,Monk Parakeet,1
+Green-backed Firecrown,Thorn-tailed Rayadito,1
+Green-backed Firecrown,Red-legged Cormorant,1
+Austral Blackbird,Striped Woodpecker,1
+Austral Blackbird,Austral Negrito,1
+Austral Blackbird,Long-tailed Meadowlark,1
+Austral Blackbird,Neotropic Cormorant,1
+Variable Hawk,House Sparrow,1
+Variable Hawk,Austral Blackbird,1
+Variable Hawk,Andean Condor,1
+Variable Hawk,Turkey Vulture,1
+Variable Hawk,Diuca Finch,1
+Variable Hawk,Chilean Mockingbird,1
+Variable Hawk,Chimango Caracara,1
+Imperial Shag,Black-necked Stilt,1
+Imperial Shag,Red-legged Cormorant,1
+Imperial Shag,Great Grebe,1
+Imperial Shag,Magellanic Penguin,1
+Imperial Shag,Black-necked Swan,1
+Snowy Egret,Brown-hooded Gull,1
+Andean Condor,Ringed Kingfisher,1
+Andean Condor,Black-chested Buzzard-Eagle,1
+Andean Condor,Gray Gull,1
+Andean Condor,Blackish Oystercatcher,1
+Andean Condor,House Sparrow,1
+Andean Condor,Variable Hawk,1
+Andean Condor,Black-faced Ibis,1
+Austral Negrito,Austral Thrush,1
+Crested Caracara,Crested Duck,1
+Crested Caracara,Cocoi Heron,1
+Crested Caracara,Yellow-billed Teal,1
+Crested Caracara,American Kestrel,1
+Crested Caracara,Turkey Vulture,1
+Crested Caracara,Chilean Mockingbird,1
+Austral Blackbird,Monk Parakeet,1
+Chiloe Wigeon,Coscoroba Swan,1
+Chiloe Wigeon,Black-crowned Night Heron,1
+Austral Negrito,Spectacled Tyrant,1
+Austral Negrito,Black-necked Stilt,1
+Austral Negrito,Thorn-tailed Rayadito,1
+Austral Negrito,Yellow-winged Blackbird,1
+Austral Negrito,Mourning Sierra-Finch,1
+Austral Negrito,Shiny Cowbird,1
+Austral Negrito,House Sparrow,1
+Austral Negrito,Yellow-billed Pintail,1
+Austral Negrito,Southern House Wren,1
+Austral Negrito,Long-tailed Meadowlark,1
+Green-backed Firecrown,Snowy Egret,1
+Green-backed Firecrown,Fire-eyed Diucon,1
+Green-backed Firecrown,Rufous-collared Sparrow,1
+Snowy Egret,Black-crowned Night Heron,1
+Yellow-billed Pintail,Black-necked Stilt,1
+Yellow-billed Pintail,Crested Duck,1
+Yellow-billed Pintail,California Quail,1
+Yellow-billed Pintail,Coscoroba Swan,1
+Yellow-billed Pintail,Chiloe Wigeon,1
+Yellow-billed Pintail,Black-crowned Night Heron,1
+Southern House Wren,White-crested Elaenia,1
+Southern House Wren,Shiny Cowbird,1
+Southern House Wren,Rufous-collared Sparrow,1
+Upland Goose,Yellow-billed Pintail,1
+Upland Goose,Fire-eyed Diucon,1
+Upland Goose,Black-faced Ibis,1
+Upland Goose,Hudsonian Whimbrel,1
+Chiloe Wigeon,Black-necked Stilt,1
+Chiloe Wigeon,Cocoi Heron,1
+Chiloe Wigeon,Gray-hooded Sierra-Finch,1
+Black-necked Swan,Snowy Egret,1
+Fire-eyed Diucon,Spectacled Tyrant,1
+Fire-eyed Diucon,American Kestrel,1
+Fire-eyed Diucon,Southern House Wren,1
+Fire-eyed Diucon,Green-backed Firecrown,1
+Black-faced Ibis,Monk Parakeet,1
+Black-faced Ibis,Cocoi Heron,1
+Black-faced Ibis,Shiny Cowbird,1
+Tufted Tit-Tyrant,Monk Parakeet,1
+Tufted Tit-Tyrant,Thorn-tailed Rayadito,1
+Tufted Tit-Tyrant,Southern House Wren,1
+Tufted Tit-Tyrant,Austral Blackbird,1
+Tufted Tit-Tyrant,Fire-eyed Diucon,1
+Tufted Tit-Tyrant,Diuca Finch,1
+Tufted Tit-Tyrant,Austral Thrush,1
+Tufted Tit-Tyrant,Rufous-collared Sparrow,1
+Blackish Oystercatcher,Turkey Vulture,1
+Blackish Oystercatcher,Kelp Gull,1
+Great Egret,Coscoroba Swan,1
+Great Egret,Fire-eyed Diucon,1
+Coscoroba Swan,Great Egret,1
+Coscoroba Swan,American Oystercatcher,1
+Coscoroba Swan,Kelp Gull,1
+House Sparrow,White-crested Elaenia,1
+House Sparrow,Black-chinned Siskin,1
+House Sparrow,Green-backed Firecrown,1
+House Sparrow,Chilean Mockingbird,1
+Tufted Tit-Tyrant,Oasis Hummingbird,1
+Magellanic Penguin,Rufous-collared Sparrow,1
+Magellanic Penguin,Kelp Gull,1
+Black-necked Swan,Great Grebe,1
+Black-necked Swan,Great Egret,1
+Turkey Vulture,Hudsonian Whimbrel,1
+Turkey Vulture,Southern Lapwing,1
+Turkey Vulture,Kelp Gull,1
+Gray-hooded Sierra-Finch,Diuca Finch,1
+Gray-hooded Sierra-Finch,Rufous-collared Sparrow,1
+Dark-bellied Cinclodes,Monk Parakeet,1
+Dark-bellied Cinclodes,California Quail,1
+Dark-bellied Cinclodes,House Sparrow,1
+Dark-bellied Cinclodes,Yellow-billed Pintail,1
+Dark-bellied Cinclodes,Southern House Wren,1
+Dark-bellied Cinclodes,Crested Caracara,1
+Dark-bellied Cinclodes,Austral Blackbird,1
+Dark-bellied Cinclodes,Hudsonian Whimbrel,1
+Dark-bellied Cinclodes,Long-tailed Meadowlark,1
+Dark-bellied Cinclodes,Kelp Gull,1
+Blackish Oystercatcher,Black-crowned Night Heron,1
+Shiny Cowbird,Mourning Sierra-Finch,1
+Shiny Cowbird,Chilean Swallow,1
+Shiny Cowbird,Austral Thrush,1
+Gray-hooded Sierra-Finch,Monk Parakeet,1
+Gray-hooded Sierra-Finch,White-crested Elaenia,1
+Gray-hooded Sierra-Finch,American Kestrel,1
+Gray-hooded Sierra-Finch,Tufted Tit-Tyrant,1
+Black-faced Ibis,Brown-hooded Gull,1
+Black-faced Ibis,Southern Lapwing,1
+American Oystercatcher,Blackish Oystercatcher,1
+American Oystercatcher,Snowy Egret,1
+American Oystercatcher,Andean Condor,1
+American Oystercatcher,Hudsonian Whimbrel,1
+Turkey Vulture,Magellanic Woodpecker,1
+Turkey Vulture,Red-gartered Coot,1
+Turkey Vulture,Brown-hooded Gull,1
+Chilean Swallow,Monk Parakeet,1
+Chilean Swallow,Black-chested Buzzard-Eagle,1
+Chilean Swallow,White-crested Elaenia,1
+Chilean Swallow,Burrowing Owl,1
+Chilean Swallow,Black Vulture,1
+Chilean Swallow,Dark-bellied Cinclodes,1
+Chilean Swallow,Southern House Wren,1
+Chilean Swallow,Variable Hawk,1
+Chilean Swallow,Fire-eyed Diucon,1
+Chilean Swallow,Turkey Vulture,1
+Chilean Swallow,Eared Dove,1
+Chilean Swallow,Kelp Gull,1
+Gray Gull,Black Vulture,1
+Gray Gull,Shiny Cowbird,1
+Gray Gull,Kelp Gull,1
+Shiny Cowbird,Spectacled Tyrant,1
+Brown-hooded Gull,Monk Parakeet,1
+Brown-hooded Gull,Great Egret,1
+Brown-hooded Gull,Coscoroba Swan,1
+California Quail,House Sparrow,1
+California Quail,Austral Blackbird,1
+California Quail,Diuca Finch,1
+California Quail,Austral Thrush,1
+American Kestrel,Southern Giant-Hummingbird,1
+American Kestrel,House Sparrow,1
+American Kestrel,Crested Caracara,1
+American Kestrel,Variable Hawk,1
+American Kestrel,Fire-eyed Diucon,1
+American Kestrel,Diuca Finch,1
+Black Vulture,Monk Parakeet,1
+Black Vulture,American Kestrel,1
+Chilean Swallow,Black-necked Stilt,1
+Inca Tern,Black-crowned Night Heron,1
+Inca Tern,Magellanic Penguin,1
+Inca Tern,Turkey Vulture,1
+Inca Tern,Hudsonian Whimbrel,1
+Inca Tern,Eared Dove,1
+Inca Tern,Neotropic Cormorant,1
+California Quail,White-crested Elaenia,1
+California Quail,American Kestrel,1
+Diuca Finch,Monk Parakeet,1
+Diuca Finch,Black-chested Buzzard-Eagle,1
+Diuca Finch,Red-legged Cormorant,1
+Diuca Finch,Mourning Sierra-Finch,1
+Diuca Finch,Black-crowned Night Heron,1
+Diuca Finch,Fire-eyed Diucon,1
+Diuca Finch,Austral Thrush,1
+Brown-hooded Gull,Black-necked Stilt,1
+Hudsonian Whimbrel,American Oystercatcher,1
+Hudsonian Whimbrel,Brown-hooded Gull,1
+Hudsonian Whimbrel,Peruvian Pelican,1
+Hudsonian Whimbrel,Southern Lapwing,1
+Hudsonian Whimbrel,Kelp Gull,1
+Eared Dove,California Quail,1
+Mourning Sierra-Finch,Burrowing Owl,1
+Mourning Sierra-Finch,Austral Blackbird,1
+Mourning Sierra-Finch,Rufous-tailed Plantcutter,1
+Mourning Sierra-Finch,Turkey Vulture,1
+Inca Tern,Magellanic Woodpecker,1
+Inca Tern,Crested Duck,1
+Inca Tern,California Quail,1
+Inca Tern,American Kestrel,1
+Inca Tern,Black Vulture,1
+Inca Tern,Coscoroba Swan,1
+Yellow-billed Teal,Black-necked Stilt,1
+Yellow-billed Teal,California Quail,1
+Yellow-billed Teal,Blackish Oystercatcher,1
+Yellow-billed Teal,Black-crowned Night Heron,1
+Burrowing Owl,Magellanic Horned Owl,1
+Burrowing Owl,Striped Woodpecker,1
+Burrowing Owl,American Kestrel,1
+Burrowing Owl,Dark-bellied Cinclodes,1
+Burrowing Owl,Andean Condor,1
+Brown-hooded Gull,House Sparrow,1
+Brown-hooded Gull,Snowy Egret,1
+Hudsonian Whimbrel,Gray Gull,1
+Hudsonian Whimbrel,Great Egret,1
+Hudsonian Whimbrel,House Sparrow,1
+Hudsonian Whimbrel,Black-crowned Night Heron,1
+Hudsonian Whimbrel,Black-necked Swan,1
+Peruvian Pelican,Great Egret,1
+Peruvian Pelican,Imperial Shag,1
+Peruvian Pelican,Andean Condor,1
+Peruvian Pelican,Turkey Vulture,1
+Peruvian Pelican,Hudsonian Whimbrel,1
+Peruvian Pelican,Kelp Gull,1
+Long-tailed Meadowlark,Chilean Flicker,1
+Yellow-winged Blackbird,Yellow-billed Pintail,1
+Cocoi Heron,Black-necked Swan,1
+Cocoi Heron,Brown-hooded Gull,1
+Cocoi Heron,Peruvian Pelican,1
+White-crested Elaenia,Spectacled Tyrant,1
+White-crested Elaenia,Yellow-winged Blackbird,1
+White-crested Elaenia,House Sparrow,1
+White-crested Elaenia,Southern House Wren,1
+White-crested Elaenia,Fire-eyed Diucon,1
+Patagonian Sierra-Finch,Eared Dove,1
+Great Grebe,Coscoroba Swan,1
+Great Grebe,Red-gartered Coot,1
+Great Grebe,Black-crowned Night Heron,1
+Great Grebe,Black-necked Swan,1
+Peruvian Booby,Black-necked Stilt,1
+Peruvian Booby,Cocoi Heron,1
+Peruvian Booby,Burrowing Owl,1
+Peruvian Booby,Magellanic Penguin,1
+Yellow-winged Blackbird,Monk Parakeet,1
+Eared Dove,Black Vulture,1
+Eared Dove,Black-crowned Night Heron,1
+Eared Dove,Fire-eyed Diucon,1
+Eared Dove,Rufous-collared Sparrow,1
+Peruvian Pelican,Oasis Hummingbird,1
+Peruvian Pelican,Black-necked Stilt,1
+Neotropic Cormorant,Monk Parakeet,1
+Neotropic Cormorant,Shiny Cowbird,1
+Neotropic Cormorant,Great Egret,1
+Neotropic Cormorant,Yellow-billed Pintail,1
+Neotropic Cormorant,Austral Blackbird,1
+Striped Woodpecker,California Quail,1
+Striped Woodpecker,House Sparrow,1
+Striped Woodpecker,Green-backed Firecrown,1
+Striped Woodpecker,Rufous-collared Sparrow,1
+Red-legged Cormorant,Black Vulture,1
+Red-legged Cormorant,Imperial Shag,1
+Red-legged Cormorant,Andean Condor,1
+Red-legged Cormorant,Brown-hooded Gull,1
+Red-legged Cormorant,Hudsonian Whimbrel,1
+Red-legged Cormorant,Kelp Gull,1
+Patagonian Sierra-Finch,Black-chinned Siskin,1
+Harris's Hawk,Black-faced Ibis,1
+Harris's Hawk,Turkey Vulture,1
+Harris's Hawk,Eared Dove,1
+Harris's Hawk,Long-tailed Meadowlark,1
+Harris's Hawk,Rufous-collared Sparrow,1
+Crested Duck,Burrowing Owl,1
+Crested Duck,Upland Goose,1
+Crested Duck,Kelp Gull,1
+Striped Woodpecker,Red-legged Cormorant,1
+Striped Woodpecker,White-crested Elaenia,1
+Long-tailed Meadowlark,Shiny Cowbird,1
+Long-tailed Meadowlark,House Sparrow,1
+Long-tailed Meadowlark,Austral Blackbird,1
+Long-tailed Meadowlark,Chilean Mockingbird,1
+Long-tailed Meadowlark,Rufous-collared Sparrow,1
+Long-tailed Meadowlark,Southern Lapwing,1
+Austral Thrush,Black-crowned Night Heron,1
+Austral Thrush,Green-backed Firecrown,1
+Austral Thrush,Fire-eyed Diucon,1
+Chilean Mockingbird,Harris's Hawk,1
+Southern Giant-Hummingbird,California Quail,1
+Southern Giant-Hummingbird,Shiny Cowbird,1
+Southern Giant-Hummingbird,Austral Blackbird,1
+Southern Giant-Hummingbird,Black-crowned Night Heron,1
+Southern Giant-Hummingbird,Fire-eyed Diucon,1
+Southern Giant-Hummingbird,Austral Thrush,1
+Harris's Hawk,Magellanic Horned Owl,1
+Harris's Hawk,Monk Parakeet,1
+Harris's Hawk,Austral Pygmy-Owl,1
+Harris's Hawk,Burrowing Owl,1
+Harris's Hawk,Black Vulture,1
+Harris's Hawk,House Sparrow,1
+Black-chested Buzzard-Eagle,Andean Condor,1
+Black-chested Buzzard-Eagle,Chilean Mockingbird,1
+Chilean Flamingo,Great Grebe,1
+Magellanic Woodpecker,Black Vulture,1
+Magellanic Woodpecker,House Sparrow,1
+Magellanic Woodpecker,Andean Condor,1
+Magellanic Woodpecker,Turkey Vulture,1
+Magellanic Woodpecker,Rufous-collared Sparrow,1
+Southern Giant-Hummingbird,Spectacled Tyrant,1
+Southern Giant-Hummingbird,Oasis Hummingbird,1
+Neotropic Cormorant,Black-necked Swan,1
+Neotropic Cormorant,Rufous-collared Sparrow,1
+Neotropic Cormorant,Kelp Gull,1
+Austral Thrush,White-crested Elaenia,1
+Austral Thrush,Shiny Cowbird,1
+Austral Thrush,Southern House Wren,1
+Chilean Mockingbird,Green-backed Firecrown,1
+Chilean Mockingbird,Fire-eyed Diucon,1
+Chilean Mockingbird,Long-tailed Meadowlark,1
+Chilean Mockingbird,Rufous-collared Sparrow,1
+Chilean Mockingbird,Kelp Gull,1
+Rufous-collared Sparrow,Austral Pygmy-Owl,1
+Rufous-collared Sparrow,American Kestrel,1
+Austral Pygmy-Owl,Thorn-tailed Rayadito,1
+Austral Pygmy-Owl,Burrowing Owl,1
+Austral Pygmy-Owl,California Quail,1
+Austral Pygmy-Owl,Tufted Tit-Tyrant,1
+Austral Pygmy-Owl,Hudsonian Whimbrel,1
+Austral Pygmy-Owl,Kelp Gull,1
+Black-chested Buzzard-Eagle,Oasis Hummingbird,1
+Black-chested Buzzard-Eagle,California Quail,1
+Black-chested Buzzard-Eagle,Shiny Cowbird,1
+Thorn-tailed Rayadito,Inca Tern,1
+Thorn-tailed Rayadito,American Kestrel,1
+Thorn-tailed Rayadito,Dark-bellied Cinclodes,1
+Thorn-tailed Rayadito,Tufted Tit-Tyrant,1
+Thorn-tailed Rayadito,Diuca Finch,1
+Thorn-tailed Rayadito,Eared Dove,1
+Thorn-tailed Rayadito,Rufous-collared Sparrow,1
+Thorn-tailed Rayadito,Kelp Gull,1
+Ringed Kingfisher,Black-necked Stilt,1
+Ringed Kingfisher,Monk Parakeet,1
+Ringed Kingfisher,Fire-eyed Diucon,1
+Ringed Kingfisher,Austral Thrush,1
+Chilean Mockingbird,Dark-bellied Cinclodes,1
+Chilean Mockingbird,Great Egret,1
+Chilean Mockingbird,Austral Blackbird,1
+Chilean Mockingbird,Rufous-tailed Plantcutter,1
+Southern Lapwing,Southern House Wren,1
+Southern Lapwing,Magellanic Penguin,1
+Southern Lapwing,American Oystercatcher,1
+Southern Lapwing,Kelp Gull,1
+Chilean Flicker,American Kestrel,1
+Chilean Flicker,Dark-bellied Cinclodes,1
+Chilean Flicker,Southern House Wren,1
+Chilean Flicker,Austral Blackbird,1
+Chilean Flicker,Chilean Mockingbird,1
+Black-necked Stilt,Coscoroba Swan,1
+Black-necked Stilt,Black-faced Ibis,1
+Black-necked Stilt,Peruvian Pelican,1
+Black-necked Stilt,Long-tailed Meadowlark,1
+Monk Parakeet,Austral Blackbird,1
+Monk Parakeet,Black-crowned Night Heron,1
+Monk Parakeet,Turkey Vulture,1
+Chimango Caracara,Variable Hawk,1
+Magellanic Horned Owl,Austral Pygmy-Owl,1
+Magellanic Horned Owl,Striped Woodpecker,1
+Kelp Gull,Peruvian Pelican,1
+Magellanic Horned Owl,California Quail,1
+Magellanic Horned Owl,American Kestrel,1
+Magellanic Horned Owl,Great Egret,1
+Magellanic Horned Owl,House Sparrow,1
+Magellanic Horned Owl,Southern House Wren,1
+Magellanic Horned Owl,Black-crowned Night Heron,1
+Magellanic Horned Owl,Green-backed Firecrown,1
+Magellanic Horned Owl,Snowy Egret,1
+Magellanic Horned Owl,Andean Condor,1
+Oasis Hummingbird,American Kestrel,1
+Oasis Hummingbird,Shiny Cowbird,1
+Oasis Hummingbird,Southern House Wren,1
+Green-backed Firecrown,California Quail,1
+Green-backed Firecrown,House Sparrow,1
+Green-backed Firecrown,Austral Blackbird,1
+Magellanic Horned Owl,Turkey Vulture,1
+Magellanic Horned Owl,Hudsonian Whimbrel,1
+Spectacled Tyrant,Monk Parakeet,1
+Spectacled Tyrant,Yellow-winged Blackbird,1
+Spectacled Tyrant,Black Vulture,1
+Spectacled Tyrant,Austral Thrush,1
+Oasis Hummingbird,Spectacled Tyrant,1
+Oasis Hummingbird,Black-necked Stilt,1
+Oasis Hummingbird,Thorn-tailed Rayadito,1
+Oasis Hummingbird,Ringed Kingfisher,1
+Chimango Caracara,Magellanic Horned Owl,1
+Chimango Caracara,Burrowing Owl,1
+Chimango Caracara,Chiloe Wigeon,1

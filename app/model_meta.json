@@ -1,8 +1,8 @@
 {
-  "run": "bioclip_probe",
-  "prior_weight": 0.4,
-  "test_top1": 0.842346471127406,
-  "test_top5": 0.9530247479376719,
-  "test_top1_with_prior": 0.8590742438130156,
-  "test_photos": 4364
+  "run": "bioclip_probe_crop",
+  "prior_weight": 0.2,
+  "test_top1": 0.869096744612563,
+  "test_top5": 0.9536909674461256,
+  "test_top1_with_prior": 0.8846859238881247,
+  "test_photos": 4362
 }

@@ -1,0 +1,5 @@
+{
+  "model": "hf-hub:imageomics/bioclip",
+  "crop": true,
+  "C": 1
+}

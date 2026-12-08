@@ -9,6 +9,7 @@
   "label_smoothing": 0.1,
   "workers": 3,
   "seed": 42,
+  "crop": false,
   "num_classes": 75,
   "classes": [
     4388,

@@ -1,20 +1,42 @@
 # Chile Bird ID
 
-Upload a photo of a bird seen in Chile and get back the species, a short fact and its song.
+Upload a photo of a bird seen in Chile and get back the species, its Chilean name, conservation status, a short fact and its song.
 
-The project covers the full ML pipeline: data collection, transfer learning, honest evaluation and a demo you can click.
+The project covers the full ML pipeline: data collection from iNaturalist, a leak-free split, transfer learning, a detector in front of the classifier, honest evaluation on a held-out test set, and a demo you can click.
 
-<!-- RESULTS -->
-_Results will appear here after the first full training run._
-<!-- /RESULTS -->
+## Results
+
+All models are scored once, on the same **4,362 test photos from 3,373 sightings** they never saw. Settings such as the region & month weight and the probe's regularisation are chosen on the validation set.
+
+| Model | Input | Top-1 | Top-5 | Top-1 + region & month |
+|---|---|---|---|---|
+| BioCLIP zero-shot (no training) | whole photo | 73.6% | 89.2% | 76.6% |
+| BioCLIP zero-shot (no training) | cropped to bird | 78.6% | 91.1% | 80.8% |
+| EfficientNet-B0, fine-tuned | whole photo | 77.7% | 90.4% | 79.4% |
+| EfficientNet-B0, fine-tuned | cropped to bird | 83.5% | 92.3% | 84.8% |
+| BioCLIP + linear probe | whole photo | 84.3% | 95.2% | 85.9% |
+| **BioCLIP + linear probe** | **cropped to bird** | **86.9%** | **95.4%** | **88.5%** |
+
+The demo uses the last row.
+
+**What I learned**
+
+- **Choosing the pretrained model mattered most.** A logistic regression on frozen [BioCLIP](https://imageomics.github.io/bioclip/) features beats fully fine-tuning an ImageNet EfficientNet by 7 points. The probe fits in 5 seconds after one pass of BioCLIP over the photos, compared with 30 minutes of GPU fine-tuning. BioCLIP saw 10M images of living things, while ImageNet has only a few dozen bird classes.
+- **Find the bird first.** Citizen-science photos often show a speck in the sky or a gull far out at sea. A COCO-pretrained Faster R-CNN finds a bird in 94% of the photos; cropping to it adds 2.6 to 5.8 points to every model.
+- **Where and when helps a little.** A simple prior, p(species | latitude band, season), adds about 1.5 points. On its own it gets only 5.8% top-1, but it breaks ties between look-alikes.
+- **The remaining errors are mostly hard cases**: look-alike pairs that birders also confuse (Patagonian vs. Gray-hooded Sierra-Finch, Austral Blackbird vs. Shiny Cowbird, the large hawks), plus photos with no usable view of the bird (a feather, footprints, a shot through binoculars). These are valid evidence on iNaturalist but unfair to a classifier.
+- **Check the data, not just the code.** 13 photos were attached to more than one iNaturalist sighting, sometimes of different species, and 6 of them sat in two splits. They are now dropped, and a test checks the split.
+
+Per-run metrics, per-species accuracy, confusion matrices and training curves are in [results/](results/), and a 3-page summary is in [reports/](reports/).
 
 ## How it works
 
-1. **Data.** The 75 bird species with the most research-grade iNaturalist observations in Chile. For each species, up to 300 observations and 2 Creative Commons photos per observation, about 28,000 photos in total. Every photo keeps its license and credit.
-2. **Split by observation, not by image.** Two photos from one observation are usually the same bird in the same light. If one were in training and the other in testing, the test would reward memory. Each observation therefore goes wholly into train, validation or test (70 / 15 / 15 per species).
-3. **Transfer learning.** An ImageNet-pretrained EfficientNet-B0 (via `timm`) with a new 75-way output layer, fine-tuned end to end: AdamW, one-cycle learning rate, label smoothing, bf16 mixed precision. Seeds and library versions are fixed and saved with each run.
-4. **Where and when.** Chile is long and thin, so latitude captures most of its geography. A simple prior, p(species | 3° latitude band, season), is counted from the training observations. It is combined with the image model's log-probabilities using a weight chosen on the validation set, and then measured once on the test set.
-5. **Demo.** A Gradio app: photo in; top 5, Chilean name, status, a fact, a reference photo and a recording out. The region and month are optional. If the photo carries GPS or date data, the app reads it.
+1. **Data.** The 75 bird species with the most research-grade iNaturalist observations in Chile, up to 300 observations each, and up to 2 Creative Commons photos per observation: 29,046 photos in total. Every photo keeps its license and credit.
+2. **Split by observation, not by image.** Two photos of one observation are usually the same bird in the same light. Each observation goes wholly into train, validation or test (70 / 15 / 15 per species).
+3. **Detect.** Faster R-CNN (ResNet-50 FPN v2, COCO) finds the most confident "bird" box. The crop is a square around it with a 25% margin, so some context survives. If no bird is found, the whole photo is used.
+4. **Classify.** BioCLIP's image encoder (ViT-B/16) turns the crop into a 512-number embedding; a logistic regression trained on the 20,353 training embeddings maps it to the 75 species.
+5. **Where and when.** Chile is 4,300 km long and 180 km wide, so latitude captures most of its geography. Counts of training observations per 3° latitude band and season give p(species | place, season). This is added to the classifier's log-probabilities with a weight chosen on validation.
+6. **Demo.** A Gradio app returns the top 5, the Chilean name, conservation status (IUCN and Chile's), a short fact, a reference photo and a recording, and shows the crop it looked at. Region and month are optional; GPS and date are read from the photo when present. It takes about 2 s per photo on a CPU.
 
 ## Repository
 
@@ -22,15 +44,20 @@ _Results will appear here after the first full training run._
 src/
   paths.py                    shared paths (images can live outside the repo)
   data/pick_species.py        1. choose species
-  data/download_photos.py     2. download photos + manifest
+  data/download_photos.py     2. download photos + manifest (resumable)
   data/make_splits.py         3. train / val / test by observation
   data/build_species_info.py  4. names, status, facts, songs
-  model/train.py              5. fine-tune
-  model/evaluate.py           6. test metrics, confusion matrix, prior ablation
-  model/prior.py              the place + season prior
-  export_app.py               7. copy a run into app/
+  data/detect_birds.py        5. bird boxes for every photo
+  model/birdcrop.py              detector + crop, shared with the app
+  model/bioclip_baselines.py  6. BioCLIP zero-shot and linear probe
+  model/train.py              6. fine-tune a timm model (EfficientNet-B0)
+  model/evaluate.py           7. test metrics, prior ablation, confusion matrix
+  model/prior.py                 the place + season prior
+  export_app.py               8. copy a run into app/
 app/                          the Hugging Face Space (self-contained)
-tests/                        split and prior tests
+results/                      metrics for every run
+reports/                      PDF summary and the script that builds it
+tests/                        split, prior and crop tests
 ```
 
 ## Reproduce
@@ -43,17 +70,24 @@ pip install -r requirements.txt --extra-index-url https://download.pytorch.org/w
 export BIRD_IMAGES_DIR=C:/bird-images   # ~2 GB of images, kept out of the repo
 
 python src/data/pick_species.py --top 75
-python src/data/download_photos.py --images-dir "$BIRD_IMAGES_DIR"   # resumable, ~1 hour
+python src/data/download_photos.py --images-dir "$BIRD_IMAGES_DIR"   # ~1 hour
 python src/data/make_splits.py
 python src/data/build_species_info.py
-python src/model/train.py --name effnet_b0
-python src/model/evaluate.py --name effnet_b0
-python src/export_app.py --name effnet_b0
-python app/app.py                     # open http://127.0.0.1:7860
+python src/data/detect_birds.py                    # ~45 min on an RTX 4050
+python src/model/bioclip_baselines.py --crop       # the demo model
+python src/model/train.py --name effnet_b0_crop --crop && python src/model/evaluate.py --name effnet_b0_crop
+python src/export_app.py --name bioclip_probe_crop
+python app/app.py                                  # http://127.0.0.1:7860
 
 pytest -q
 ```
 
+`data/processed/splits.csv` is committed, so the exact split can be reused without re-downloading the metadata. Note that `pick_species.py` reads today's iNaturalist counts and may choose a slightly different list.
+
+## Limitations
+
+See the [model card](MODEL_CARD.md). In short: the model only knows 75 common species and will still name one of them when shown anything else; iNaturalist photos over-represent central Chile (43% of sightings, vs. 6% from the far north) and easy-to-photograph birds; and accuracy is lowest for large hawks seen as silhouettes.
+
 ## Credits and licenses
 
-Photos and sound recordings are from [iNaturalist](https://www.inaturalist.org) contributors under Creative Commons licenses. Each one is credited in `data/processed/photos.csv` and in the app. Most are CC BY-NC, so this project is non-commercial. Species summaries come from Wikipedia (CC BY-SA).
+Photos and sound recordings are by [iNaturalist](https://www.inaturalist.org) contributors under Creative Commons licenses, credited per photo in `data/processed/splits.csv` and in the app. Most are CC BY-NC, so this project is non-commercial. Species summaries come from Wikipedia (CC BY-SA). BioCLIP: Stevens et al., *BioCLIP: A Vision Foundation Model for the Tree of Life*, CVPR 2024 (MIT license).
