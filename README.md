@@ -106,4 +106,6 @@ See the [model card](MODEL_CARD.md). In short: the model only knows 75 common sp
 
 ## Credits and licenses
 
+The code is released under the [MIT license](LICENSE). That covers the code only: the photos, recordings and Wikipedia text keep their own licenses (below), and the trained model learned from mostly CC BY-NC photos, so use its weights non-commercially.
+
 Photos and sound recordings are by [iNaturalist](https://www.inaturalist.org) contributors under Creative Commons licenses, credited per photo in `data/processed/splits.csv` and in the app. Most are CC BY-NC, so this project is non-commercial. Species summaries come from Wikipedia (CC BY-SA). BioCLIP: Stevens et al., *BioCLIP: A Vision Foundation Model for the Tree of Life*, CVPR 2024 (MIT license).
