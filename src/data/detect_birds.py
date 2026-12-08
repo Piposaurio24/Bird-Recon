@@ -51,13 +51,13 @@ def main() -> None:
     print(f"{len(todo)} photos to scan ({len(done)} already done) on {device}", flush=True)
 
     detector = load_detector(device)
-    loader = DataLoader(Photos(todo), batch_size=8, num_workers=2, collate_fn=as_lists)
+    loader = DataLoader(Photos(todo), batch_size=4, num_workers=2, collate_fn=as_lists)
     rows, n = [], 0
     for ids, images in loader:
         for pid, box in zip(ids, find_birds(detector, images, device)):
             rows.append([pid, *(box if box else [None] * 5)])
         n += len(ids)
-        if n % 2000 < 8 or n == len(todo):
+        if n % 2000 < 4 or n == len(todo):
             out = pd.concat([done, pd.DataFrame(rows, columns=COLUMNS)])
             out.to_csv(BOXES_CSV, index=False)
             print(f"  {n}/{len(todo)}  birds found in {out['score'].notna().mean():.1%}", flush=True)

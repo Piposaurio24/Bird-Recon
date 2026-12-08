@@ -76,6 +76,22 @@ def main() -> None:
     model.load_state_dict(ckpt["state_dict"])
     model.to(device).eval()
 
+    splits = pd.read_csv(SPLITS_CSV)
+    val = splits[splits["split"] == "val"].reset_index(drop=True)
+    test = splits[splits["split"] == "test"].reset_index(drop=True)
+    boxes = load_boxes(PROCESSED / "boxes.csv") if ckpt.get("crop") else None
+    print(f"Predicting val and test{' (cropped to detected birds)' if boxes else ''}...")
+    logp_val = predict(model, val, class_index, ckpt["img_size"], device, args.workers, boxes)
+    logp_test = predict(model, test, class_index, ckpt["img_size"], device, args.workers, boxes)
+    report(run, classes, logp_val, logp_test)
+
+
+def report(run: Path, classes: list[int], logp_val: np.ndarray, logp_test: np.ndarray) -> dict:
+    """Shared by every model: log-probabilities in, metrics + prior ablation + plots out.
+
+    logp_val / logp_test rows follow the order of the val / test rows in splits.csv.
+    """
+    class_index = {t: i for i, t in enumerate(classes)}
     species = pd.read_csv(SPECIES_CSV).set_index("taxon_id")
     names = [
         species.loc[t, "name_en"] if pd.notna(species.loc[t, "name_en"]) else species.loc[t, "scientific_name"]
@@ -86,11 +102,6 @@ def main() -> None:
     test = splits[splits["split"] == "test"].reset_index(drop=True)
     y_val = val["taxon_id"].map(class_index).to_numpy()
     y_test = test["taxon_id"].map(class_index).to_numpy()
-
-    boxes = load_boxes(PROCESSED / "boxes.csv") if ckpt.get("crop") else None
-    print(f"Predicting val and test{' (cropped to detected birds)' if boxes else ''}...")
-    logp_val = predict(model, val, class_index, ckpt["img_size"], device, args.workers, boxes)
-    logp_test = predict(model, test, class_index, ckpt["img_size"], device, args.workers, boxes)
 
     # --- Ablation: add the place + season prior, weight chosen on val -------------------
     prior = LocationPrior.fit(splits[splits["split"] == "train"], classes)
@@ -150,6 +161,7 @@ def main() -> None:
     ax.set_title(f"Confusion matrix, test set (top-1 {metrics['image_only']['top1']:.1%})")
     fig.tight_layout()
     fig.savefig(run / "confusion_matrix.png", dpi=150)
+    plt.close(fig)
 
     m = metrics
     print(f"\nTest set: {m['test_photos']} photos from {m['test_observations']} observations")
@@ -161,7 +173,7 @@ def main() -> None:
     print(f"  Prior alone     top-1 {m['prior_alone']['top1']:.1%}   top-5 {m['prior_alone']['top5']:.1%}")
     print("\nHardest species:\n" + per_species.head(8).to_string(index=False))
     print("\nMost confused pairs:\n" + confused.head(10).to_string(index=False))
-
+    return metrics
 
 if __name__ == "__main__":
     main()

@@ -4,3 +4,4 @@ timm
 pandas
 numpy
 pillow
+open_clip_torch

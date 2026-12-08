@@ -7,13 +7,13 @@ On Hugging Face Spaces this folder is the whole Space.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
 import gradio as gr
 import numpy as np
 import pandas as pd
-import timm
 import torch
 from PIL import Image, ImageOps
 from torchvision import transforms as T
@@ -28,20 +28,42 @@ except ImportError:
 HERE = Path(__file__).resolve().parent
 
 # --- Model ------------------------------------------------------------------------------
+# Two kinds of exported model:
+#   "bioclip_probe": frozen BioCLIP image encoder + a linear layer (logistic regression)
+#   anything else:   a fine-tuned timm network (e.g. EfficientNet-B0)
 ckpt = torch.load(HERE / "model.pt", map_location="cpu")
 CLASSES: list[int] = ckpt["classes"]
-model = timm.create_model(ckpt["model"], pretrained=False, num_classes=len(CLASSES))
-model.load_state_dict({k: v.float() for k, v in ckpt["state_dict"].items()})
-model.eval()
-size = ckpt["img_size"]
-transform = T.Compose(
-    [
-        T.Resize(int(size * 1.14)),
-        T.CenterCrop(size),
-        T.ToTensor(),
-        T.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
-    ]
-)
+
+if ckpt.get("kind") == "bioclip_probe":
+    import open_clip
+
+    clip_model, _, transform = open_clip.create_model_and_transforms(ckpt["model"])
+    clip_model.eval()
+    head = torch.nn.Linear(ckpt["weight"].shape[1], len(CLASSES))
+    head.weight.data, head.bias.data = ckpt["weight"].float(), ckpt["bias"].float()
+
+    def model(x: torch.Tensor) -> torch.Tensor:
+        features = torch.nn.functional.normalize(clip_model.encode_image(x), dim=-1)
+        return head(features)
+
+    MODEL_NAME = "BioCLIP + linear probe"
+else:
+    import timm
+
+    net = timm.create_model(ckpt["model"], pretrained=False, num_classes=len(CLASSES))
+    net.load_state_dict({k: v.float() for k, v in ckpt["state_dict"].items()})
+    net.eval()
+    model = net
+    size = ckpt["img_size"]
+    transform = T.Compose(
+        [
+            T.Resize(int(size * 1.14)),
+            T.CenterCrop(size),
+            T.ToTensor(),
+            T.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+        ]
+    )
+    MODEL_NAME = ckpt["model"]
 
 USE_CROP = bool(ckpt.get("crop")) and crop is not None
 detector = load_detector("cpu") if USE_CROP else None
@@ -101,6 +123,17 @@ def exif_hints(path: str) -> tuple[float | None, int | None]:
     return lat, month
 
 
+def whole_sentences(text: str, limit: int) -> str:
+    """Up to `limit` characters, ending at a full stop. iNaturalist's Wikipedia summaries
+    are themselves cut off mid-sentence ("..."), so never show the tail as it comes."""
+    text = text.removesuffix("...").strip()
+    if len(text) <= limit and text.endswith("."):
+        return text
+    # Sentence ends inside the limit, skipping initials such as "Stephen C. Lougheed".
+    ends = [m.end() for m in re.finditer(r"(?<! [A-Z])\.(?= )", text[: limit + 1])]
+    return text[: ends[-1]] if ends else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
 def species_card(taxon_id: int, confidence: float) -> str:
     r = INFO.loc[taxon_id]
     lines = [f"## {r['name_es']}", f"*{r['scientific_name']}* · {r['name_en']} · {confidence:.0%} confidence", ""]
@@ -119,8 +152,7 @@ def species_card(taxon_id: int, confidence: float) -> str:
 
     fact = r["fact_en"] or r["summary_en"] or r["summary_es"]
     if fact:
-        if len(fact) > 600:
-            fact = fact[:600].rsplit(". ", 1)[0] + "."
+        fact = whole_sentences(fact, 450)
         lines += [fact, ""]
         if not r["fact_en"]:
             lines += ["<sub>From Wikipedia.</sub>", ""]
@@ -186,7 +218,7 @@ with gr.Blocks(title="Chile Bird ID") as demo:
         "Upload a photo of a bird seen in Chile. The model names the species out of "
         f"{len(CLASSES)} common Chilean birds, and shows a fact and its song. "
         f"Test accuracy: **{META['test_top1']:.0%}** top-1, **{META['test_top5']:.0%}** top-5 "
-        f"on {META['test_photos']:,} photos it never saw."
+        f"on {META['test_photos']:,} photos it never saw. Model: {MODEL_NAME}."
     )
     with gr.Row():
         with gr.Column():

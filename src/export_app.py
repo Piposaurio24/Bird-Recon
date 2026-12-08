@@ -1,7 +1,8 @@
 """Copy a trained run into app/ so the folder can be deployed as a Hugging Face Space.
 
 Writes:
-    app/model.pt            weights + class list + model name (no optimizer, ~16 MB for EfficientNet-B0)
+    app/model.pt            weights + class list + model name: ~8 MB for EfficientNet-B0 (fp16),
+                            ~150 KB for a BioCLIP linear probe (BioCLIP itself loads from the Hub)
     app/model_meta.json     prior weight chosen on validation, test metrics, run name
     app/prior.json          the place + season prior
     app/prior.py            copied from src/model/prior.py (the Space only sees app/)
@@ -34,9 +35,13 @@ def main() -> None:
     args = p.parse_args()
     run = RUNS / args.name
 
-    ckpt = torch.load(run / "best.pt", map_location="cpu")
-    state = {k: v.to(torch.float16) if v.is_floating_point() else v for k, v in ckpt["state_dict"].items()}
-    torch.save({**ckpt, "state_dict": state}, APP / "model.pt")
+    if (run / "head.pt").exists():  # BioCLIP + linear probe: just the head; BioCLIP loads from the Hub
+        ckpt = torch.load(run / "head.pt", map_location="cpu")
+        torch.save(ckpt, APP / "model.pt")
+    else:  # fine-tuned timm network, stored in half precision to halve the file
+        ckpt = torch.load(run / "best.pt", map_location="cpu")
+        state = {k: v.to(torch.float16) if v.is_floating_point() else v for k, v in ckpt["state_dict"].items()}
+        torch.save({**ckpt, "state_dict": state}, APP / "model.pt")
 
     metrics = json.loads((run / "metrics.json").read_text(encoding="utf-8"))
     meta = {
