@@ -145,8 +145,8 @@ story.append(Spacer(1, 8))
 ref_t, mix_t = pt["top1_current"], pt["top1_cascade"]
 tiles = Table([[Paragraph(f"{app['current_mean_s']:.1f} s  to  {app['mix_mean_s']:.1f} s", big),
                 Paragraph(f"{(mix_t - ref_t) * 100:+.2f} points", big)],
-               [Paragraph("average time per photo for the whole app on 2 CPU cores, the size of the free online "
-                          "version (laptop measurement)", small),
+               [Paragraph("average time per photo for the whole app on 2 CPU cores, the size of a basic Hugging Face "
+                          "Space (laptop measurement)", small),
                 Paragraph(f"change in test accuracy ({pct(ref_t)} to {pct(mix_t)}), too small to tell apart "
                           f"from chance: 95% interval {pt['diff_ci95'][0] * 100:+.2f} to {pt['diff_ci95'][1] * 100:+.2f}",
                           small)]],
@@ -158,7 +158,7 @@ story.append(Spacer(1, 6))
 P("In one paragraph", h2)
 P("Before the app can name a bird, a <i>detector</i> finds where the bird is in the photo so the classifier can "
   "look at a close-up. The current detector (a ResNet-50 Faster R-CNN) is accurate but slow on a CPU: it was most "
-  "of the 8 seconds the free online version took per photo. We tried smaller and faster detectors. The best "
+  "of the 8 seconds per photo the app took on 2 CPU cores. We tried smaller and faster detectors. The best "
   "trade was a <b>mix</b>: a small MobileNet detector runs first, and its box is used when it is at least 70% "
   f"sure it found a bird ({pct(pt['fast_box_used'])} of test photos). For the rest, the big detector runs as "
   "before. Accuracy stays the same within measurement noise, and the app is about five times faster on average.")
@@ -166,9 +166,8 @@ P("Before the app can name a bird, a <i>detector</i> finds where the bird is in 
 P("What was decided", h2)
 P(f"<b>The mix with a 0.7 cut-off is now in the app</b> (code, tests and docs updated). It was chosen on the "
   "validation photos, then checked once on the test photos, which were not used to choose it. "
-  "<b>Not yet done:</b> putting it online. This computer is not logged in to Hugging Face, so the online Space "
-  "still runs the old detector. After <font face='Courier'>hf auth login</font>, run "
-  "<font face='Courier'>python src/deploy_space.py</font>.")
+  "<b>Not yet done:</b> putting it online. Hugging Face now asks for a paid PRO plan to host a Gradio app on "
+  "its basic CPU, so the app has not been deployed yet. All speeds here are laptop measurements.")
 
 # --- Validation -------------------------------------------------------------------------------
 P("1. All options, on the validation photos", h2)
@@ -225,9 +224,8 @@ story.append(KeepTogether([
               f"{app['photos']} test photos with the laptop limited to 2 CPU cores.", body),
     Image(str(TMP / "apptime.png"), width=W, height=W * 1.6 / 6.8),
     Paragraph("The average is higher than the typical photo because about one photo in four still needs the slow "
-              "detector and takes about 7 s. The old detector took 8.1 s here, close to the 8 s seen online, so "
-              "the online version should drop to a similar 1-2 s. That is an expectation until it is measured "
-              "after deploying.", small),
+              "detector and takes about 7 s. A basic Hugging Face Space also has 2 CPU cores, so it should be in "
+              "the same range, but that is an expectation until it is measured online.", small),
 ]))
 
 # --- Glossary ---------------------------------------------------------------------------------
@@ -255,8 +253,8 @@ terms = [
      "The share of photos where the detector found something it was at least 30% sure was a bird. When it finds "
      "none, the classifier sees the whole photo, which works but is less accurate for small or distant birds."),
     ("Detector time / seconds per photo",
-     "How long finding the bird takes, on a computer limited to 2 CPU cores: the free online version has 2 cores "
-     "and no graphics card. The detector, not the species classifier, was the slow part."),
+     "How long finding the bird takes, on a computer limited to 2 CPU cores: a basic Hugging Face Space has 2 "
+     "cores and no graphics card. The detector, not the species classifier, was the slow part."),
     ("Median vs. average (mean)",
      "The median is the typical photo: half take less, half take more. The average includes the slow minority, "
      "so here it is higher. The average is what matters for total waiting time."),
