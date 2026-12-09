@@ -1,0 +1,11 @@
+{
+  "name": "chile-bird-id-web-check",
+  "private": true,
+  "type": "module",
+  "description": "Checks the browser app's pipeline in Node: same JS code, same ONNX models",
+  "dependencies": {
+    "onnxruntime-node": "^1.31.1",
+    "onnxruntime-web": "^1.31.1",
+    "sharp": "^0.35.6"
+  }
+}

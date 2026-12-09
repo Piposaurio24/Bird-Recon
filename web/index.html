@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chile Bird ID</title>
+  <meta name="description" content="Identify 75 common birds of Chile from a photo, in Spanish or English. Runs on your device.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="top">
+      <h1>Chile Bird ID</h1>
+      <div class="lang" role="group" aria-label="Idioma · Language">
+        <button type="button" data-lang="es">Español</button>
+        <button type="button" data-lang="en">English</button>
+      </div>
+    </div>
+    <p id="intro"></p>
+    <p id="ondevice" class="small muted"></p>
+  </header>
+
+  <main>
+    <section class="input">
+      <span id="photo-label" class="label"></span>
+      <div id="drop" class="drop">
+        <canvas id="preview" hidden></canvas>
+        <button type="button" id="pick" class="primary"></button>
+        <span id="drop-hint" class="small muted"></span>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <div class="row">
+        <label><span id="region-label"></span><select id="region"></select></label>
+        <label><span id="month-label"></span><select id="month"></select></label>
+      </div>
+      <div id="status" class="status" hidden>
+        <span id="status-text" class="small"></span>
+        <progress id="status-bar" max="1" value="0"></progress>
+      </div>
+      <figure id="looked" hidden>
+        <figcaption id="looked-label" class="label"></figcaption>
+        <canvas id="crop"></canvas>
+      </figure>
+    </section>
+
+    <section class="output" aria-live="polite">
+      <div id="thinking" class="small muted" hidden>…</div>
+      <div id="card"></div>
+      <div id="results" hidden>
+        <h3 id="top5-label" class="label"></h3>
+        <ol id="top5" class="top5"></ol>
+        <div id="media" class="media">
+          <figure>
+            <figcaption id="ref-label" class="label"></figcaption>
+            <img id="ref-photo" alt="" referrerpolicy="no-referrer">
+          </figure>
+          <figure>
+            <figcaption id="song-label" class="label"></figcaption>
+            <audio id="song" controls preload="none" referrerpolicy="no-referrer"></audio>
+          </figure>
+        </div>
+        <p id="credits" class="small muted"></p>
+        <p id="timing" class="small muted"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p id="footer"></p>
+    <p id="code" class="small"></p>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
