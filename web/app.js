@@ -120,7 +120,9 @@ function session(name) {
 async function runModel(name, feeds) {
   const s = await session(name);
   const input = {};
-  for (const [k, v] of Object.entries(feeds)) input[k] = new ort.Tensor("float32", v.data, v.dims);
+  // A copy each time: with proxy on, onnxruntime-web moves the data to its worker and empties the original,
+  // and the same photo may go to the second detector right after the first.
+  for (const [k, v] of Object.entries(feeds)) input[k] = new ort.Tensor("float32", v.data.slice(), v.dims);
   const out = await s.run(input);
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Array.from(v.data, Number)]));
 }
