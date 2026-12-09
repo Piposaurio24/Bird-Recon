@@ -6,6 +6,11 @@ at sea. Resized whole to 224 px, the bird is a few pixels. A COCO-pretrained det
 around the box with a margin, so some context (water, branch, sky) survives.
 
 If no bird is found the whole photo is used, as before.
+
+On a CPU the detector costs far more than the classifier. The app therefore runs a small
+MobileNet-v3 detector first and the ResNet-50 one only when MobileNet is not at least
+FAST_SCORE sure of a bird (find_bird). On validation photos that keeps top-1 (91.16% vs
+91.18%) at a third of the detector time; see src/model/detector_speed.py.
 Used for the training data (via detect_birds.py) and, identically, in the web demo.
 """
 
@@ -23,6 +28,7 @@ MARGIN = 0.25  # extra space around the box, as a fraction of its longer side
 # costs twice the time and fills a 6 GB GPU; at 512 px it finds birds in 60/64 photos
 # of a test sample vs 61/64 at 800 px, at 12 photos/s instead of 6.
 MIN_SIZE, MAX_SIZE = 512, 683
+FAST_SCORE = 0.7  # MobileNet's box is used when its bird score is at least this
 
 
 def load_detector(device: torch.device | str = "cpu"):
@@ -31,6 +37,22 @@ def load_detector(device: torch.device | str = "cpu"):
         weights=weights, box_score_thresh=MIN_SCORE, min_size=MIN_SIZE, max_size=MAX_SIZE
     )
     return model.to(device).eval()
+
+
+def load_fast_detector(device: torch.device | str = "cpu"):
+    weights = detection.FasterRCNN_MobileNet_V3_Large_FPN_Weights.COCO_V1
+    model = detection.fasterrcnn_mobilenet_v3_large_fpn(
+        weights=weights, box_score_thresh=MIN_SCORE, min_size=MIN_SIZE, max_size=MAX_SIZE
+    )
+    return model.to(device).eval()
+
+
+def find_bird(fast, slow, image: Image.Image, device="cpu"):
+    """Best bird box for one image: MobileNet's if it is sure enough, else ResNet-50's (or None)."""
+    box = find_birds(fast, [image], device)[0]
+    if box is not None and box[4] >= FAST_SCORE:
+        return box
+    return find_birds(slow, [image], device)[0]
 
 
 @torch.no_grad()

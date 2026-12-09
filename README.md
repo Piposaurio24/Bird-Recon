@@ -1,5 +1,7 @@
 # Chile Bird ID
 
+*[Leer en español](README.es.md)*
+
 [![tests](https://github.com/Piposaurio24/Bird-Recon/actions/workflows/tests.yml/badge.svg)](https://github.com/Piposaurio24/Bird-Recon/actions/workflows/tests.yml)
 
 Upload a photo of a bird seen in Chile and get back the species, its Chilean name, conservation status, a short fact and its song. The app speaks Spanish and English: it follows the browser's language, with a switch at the top.
@@ -31,21 +33,21 @@ The demo uses the last row. The fine-tuning gain is real: a bootstrap that resam
 - **Choosing the pretrained model mattered most.** A logistic regression on frozen [BioCLIP](https://imageomics.github.io/bioclip/) features beats fully fine-tuning an ImageNet EfficientNet by 7 points. The probe fits in 5 seconds after one pass of BioCLIP over the photos, compared with 30 minutes of GPU fine-tuning. BioCLIP saw 10M images of living things, while ImageNet has only a few dozen bird classes.
 - **Then fine-tune it carefully.** Training all of BioCLIP's weights adds another 3.8 points (86.9% → 90.7%), mostly on look-alikes: Harris's Hawk 74% → 89%, Gray-hooded Sierra-Finch 62% → 76%. The recipe protects what BioCLIP already knows: start from the linear probe (LP-FT), give lower layers smaller learning rates, and check a blend with the original weights on validation (WiSE-FT; the unblended model won here). 8 epochs take about 45 minutes on a laptop RTX 4050. 58 species improved and 7 got worse: six by one test photo, and Patagonian Sierra-Finch by 10 points as its look-alike, the Gray-hooded, gained 14.
 - **Make the confidence honest.** Label smoothing left the model underconfident: when it said 70%, it was right more often than that. Dividing its scores by a temperature of 0.77, fitted on validation, cuts the calibration error (ECE) from 9.3% to 1.2% on test without changing any answer. The app then warns "Not sure" below 40% confidence: that flags 3.9% of test photos, and only a quarter of those top guesses are right. On the other 96% it is right 93.4% of the time. Averaging each photo with its mirror image added only 0.25 points on validation, so it isn't worth double the CPU time.
-- **Find the bird first.** Citizen-science photos often show a speck in the sky or a gull far out at sea. A COCO-pretrained Faster R-CNN finds a bird in 94% of the photos; cropping to it adds 2.6 to 5.8 points to every model.
+- **Find the bird first.** Citizen-science photos often show a speck in the sky or a gull far out at sea. A COCO-pretrained Faster R-CNN finds a bird in 94% of the photos; cropping to it adds 2.6 to 5.8 points to every model. But on a CPU the detector took most of the app's 8 seconds. A MobileNet detector is 11 times faster but costs 2 points; running it first and calling the big detector only when MobileNet is unsure costs 0.16 points on test, a difference within noise (95% interval −0.55 to +0.25), at a fifth of the time.
 - **Where and when helps a little.** A simple prior, p(species | latitude band, season), adds 1 to 3 points. On its own it gets only 5.8% top-1, but it breaks ties between look-alikes.
 - **The remaining errors are mostly hard cases**: look-alike pairs that birders also confuse (Patagonian vs. Gray-hooded Sierra-Finch, Austral Blackbird vs. Shiny Cowbird, the large hawks), plus photos with no usable view of the bird (a feather, footprints, a shot through binoculars). These are valid evidence on iNaturalist but unfair to a classifier.
 - **Check the data, not just the code.** 13 photos were attached to more than one iNaturalist sighting, sometimes of different species, and 6 of them sat in two splits. They are now dropped, and a test checks the split.
 
-Per-run metrics, per-species accuracy, confusion matrices and training curves are in [results/](results/), and PDF summaries are in [reports/](reports/) (the latest is `summary_2026-12-08.pdf`).
+Per-run metrics, per-species accuracy, confusion matrices and training curves are in [results/](results/), and PDF summaries are in [reports/](reports/) (the latest are `summary_2026-12-08.pdf` and `detector_speed_2026-12-09.pdf`, on making the app faster).
 
 ## How it works
 
 1. **Data.** The 75 bird species with the most research-grade iNaturalist observations in Chile, up to 300 observations each, and up to 2 Creative Commons photos per observation: 29,046 photos in total. Every photo keeps its license and credit.
 2. **Split by observation, not by image.** Two photos of one observation are usually the same bird in the same light. Each observation goes wholly into train, validation or test (70 / 15 / 15 per species).
-3. **Detect.** Faster R-CNN (ResNet-50 FPN v2, COCO) finds the most confident "bird" box. The crop is a square around it with a 25% margin, so some context survives. If no bird is found, the whole photo is used.
+3. **Detect.** Faster R-CNN (ResNet-50 FPN v2, COCO) finds the most confident "bird" box. In the app, a lighter MobileNet-v3 Faster R-CNN runs first, and the ResNet-50 runs only when MobileNet is less than 70% sure it found a bird. The crop is a square around the box with a 25% margin, so some context survives. If no bird is found, the whole photo is used.
 4. **Classify.** BioCLIP's image encoder (ViT-B/16) turns the crop into a 512-number embedding, and a linear layer maps it to the 75 species. The layer starts as a logistic regression fitted on frozen embeddings; then the encoder and layer are fine-tuned together on the 20,353 training crops (AdamW, layer-wise learning-rate decay 0.75, cosine schedule, label smoothing, 8 epochs; the best epoch is picked on validation).
 5. **Where and when.** Chile is 4,300 km long and 180 km wide, so latitude captures most of its geography. Counts of training observations per 3° latitude band and season give p(species | place, season). This is added to the classifier's log-probabilities with a weight chosen on validation.
-6. **Demo.** A Gradio app returns the top 5, the Chilean name, conservation status (IUCN and Chile's), a short fact, a reference photo and a recording, and shows the crop it looked at. Region and month are optional; GPS and date are read from the photo when present. It takes about 3 s per photo on a laptop CPU.
+6. **Demo.** A Gradio app returns the top 5, the Chilean name, conservation status (IUCN and Chile's), a short fact, a reference photo and a recording, and shows the crop it looked at. Region and month are optional; GPS and date are read from the photo when present. On 2 CPU cores, the size of a free Hugging Face Space, it takes about 1 s for most photos and 7 s for the quarter or so that need the slower detector (1.6 s on average, down from 8 s).
 
 ## Repository
 
@@ -66,12 +68,13 @@ src/
   model/evaluate.py           7. test metrics, prior ablation, confusion matrix
   model/analyze_final.py      7. confidence intervals, calibration, flip TTA check
   model/prior.py                 the place + season prior
+  model/detector_speed.py        faster detectors for the CPU app (MobileNet first, ResNet-50 as backup)
   export_app.py               8. copy a run into app/
   deploy_space.py             9. upload app/ to a Hugging Face Space
 app/                          the Hugging Face Space (self-contained; i18n.py holds the Spanish and English text)
 results/                      metrics for every run
 reports/                      PDF summary and the script that builds it
-tests/                        split, prior, crop, fine-tuning and calibration tests (run on every push)
+tests/                        split, prior, crop, detector fallback, fine-tuning and calibration tests (run on every push)
 tools/record_demo.py          records docs/demo.gif from the running app
 ```
 

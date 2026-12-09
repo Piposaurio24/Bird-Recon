@@ -80,7 +80,8 @@ def test_prior_json_round_trip():
 
 from PIL import Image  # noqa: E402
 
-from model.birdcrop import crop  # noqa: E402
+import torch  # noqa: E402
+from model.birdcrop import COCO_BIRD, crop, find_bird  # noqa: E402
 
 
 def test_crop_without_box_returns_whole_photo():
@@ -104,6 +105,31 @@ def test_crop_never_larger_than_photo():
     im = Image.new("RGB", (500, 300))
     out = crop(im, (0, 0, 500, 300, 0.9))
     assert out.size[0] <= 500 and out.size[1] <= 300
+
+
+class FakeDetector:
+    """Returns one bird box with a fixed score (or nothing) and counts its calls."""
+
+    def __init__(self, score):
+        self.score, self.calls = score, 0
+
+    def __call__(self, tensors):
+        self.calls += 1
+        if self.score is None:
+            return [{"labels": torch.zeros(0, dtype=torch.long), "scores": torch.zeros(0), "boxes": torch.zeros(0, 4)}]
+        return [{"labels": torch.tensor([COCO_BIRD]), "scores": torch.tensor([self.score]),
+                 "boxes": torch.tensor([[1.0, 2.0, 3.0, 4.0]])}]
+
+
+@pytest.mark.parametrize("fast_score, slow_runs, expected", [
+    (0.9, 0, 0.9),   # MobileNet sure: the slow detector is skipped
+    (0.5, 1, 0.8),   # MobileNet unsure: the slow detector's box wins
+    (None, 1, 0.8),  # MobileNet found nothing
+])
+def test_find_bird_falls_back_to_slow_detector(fast_score, slow_runs, expected):
+    fast, slow = FakeDetector(fast_score), FakeDetector(0.8)
+    box = find_bird(fast, slow, Image.new("RGB", (50, 40)))
+    assert slow.calls == slow_runs and box[4] == pytest.approx(expected)
 
 
 SPLITS = Path(__file__).resolve().parents[1] / "data" / "processed" / "splits.csv"

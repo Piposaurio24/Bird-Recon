@@ -22,7 +22,7 @@ from prior import LocationPrior
 from text import whole_sentences
 
 try:  # present when the exported model was trained on bird crops
-    from birdcrop import crop, find_birds, load_detector
+    from birdcrop import crop, find_bird, load_detector, load_fast_detector
 except ImportError:
     crop = None
 
@@ -75,6 +75,8 @@ else:
     MODEL_NAME = ckpt["model"]
 
 USE_CROP = bool(ckpt.get("crop")) and crop is not None
+# MobileNet first; the slower ResNet-50 only when MobileNet is unsure (see birdcrop.py)
+fast_detector = load_fast_detector("cpu") if USE_CROP else None
 detector = load_detector("cpu") if USE_CROP else None
 
 META = json.loads((HERE / "model_meta.json").read_text(encoding="utf-8"))
@@ -179,7 +181,7 @@ def identify(image_path, region, month_value, lang):
     image.thumbnail((500, 500))  # the size of the training photos (iNaturalist "medium")
     seen, found = image, None
     if USE_CROP:
-        found = find_birds(detector, [image], "cpu")[0]
+        found = find_bird(fast_detector, detector, image)
         seen = crop(image, found)
     with torch.no_grad():
         logp = torch.log_softmax(model(transform(seen)[None]), dim=1)[0].numpy()

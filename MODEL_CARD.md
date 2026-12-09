@@ -4,7 +4,8 @@
 
 - **Task:** given a photo of a bird seen in Chile, name the species, out of 75.
 - **Pipeline:** Faster R-CNN (ResNet-50 FPN v2, COCO weights, torchvision) finds the bird and crops a square around it with a 25% margin, or keeps the whole photo if no bird is found. Then the BioCLIP ViT-B/16 image encoder produces a unit-length embedding, and a linear layer gives 75 class probabilities. The layer was initialised from a logistic regression on frozen embeddings, then encoder and layer were fine-tuned together (AdamW, top-block LR 3e-5 with layer-wise decay 0.75, head LR 3e-4, cosine schedule, label smoothing 0.1, 8 epochs, best epoch on validation; a WiSE-FT blend with the original weights was tried on validation and not needed). Optionally, a latitude-band × season prior is added in log space, with a weight of 0.5 chosen on validation.
-- **Size:** detector 43M parameters (downloaded at start-up), fine-tuned BioCLIP image encoder 86M and head 38K (`model.pt`, 173 MB in fp16). About 3 s per photo on a laptop CPU.
+- **Size:** detectors 43M (ResNet-50) and 19M (MobileNet-v3) parameters, downloaded at start-up; fine-tuned BioCLIP image encoder 86M and head 38K (`model.pt`, 173 MB in fp16).
+- **Speed:** on 2 CPU cores, 1.1 s per photo (median) and 1.6 s on average. The app runs the MobileNet detector first and the ResNet-50 only when MobileNet is less than 70% sure of a bird (23% of test photos). On test this detector pair scores 0.16 points lower than the ResNet-50 alone, a difference within noise (95% interval −0.55 to +0.25 points); the figures above use the ResNet-50 alone.
 - **Version:** run `bioclip_ft_crop`, 8 December 2026.
 
 ## Intended use
