@@ -17,6 +17,7 @@ import torch
 from PIL import Image, ImageOps
 from torchvision import transforms as T
 
+from i18n import LANGUAGES, TEXT, UNKNOWN, pick_language
 from prior import LocationPrior
 from text import whole_sentences
 
@@ -99,19 +100,18 @@ REGIONS = {
     "Aysén": -45.6,
     "Magallanes": -53.2,
 }
-MONTHS = ["January", "February", "March", "April", "May", "June", "July",
-          "August", "September", "October", "November", "December"]
-UNKNOWN = "Don't know"
-
-STATUS = {
-    "LC": "Least Concern", "NT": "Near Threatened", "VU": "Vulnerable",
-    "EN": "Endangered", "CR": "Critically Endangered", "DD": "Data Deficient",
-}
 
 
-def name_of(taxon_id: int) -> str:
+def t(lang: str, key: str, **kw) -> str:
+    text = TEXT[lang][key]
+    return text.format(**kw) if kw else text
+
+
+def name_of(taxon_id: int, lang: str) -> str:
     r = INFO.loc[taxon_id]
-    return f"{r['name_es']} · {r['name_en']}" if r["name_en"] else r["name_es"]
+    if lang == "en" and r["name_en"]:
+        return f"{r['name_en']} · {r['name_es']}"
+    return f"{r['name_es']} · {r['scientific_name']}"
 
 
 def exif_hints(path: str) -> tuple[float | None, int | None]:
@@ -131,39 +131,49 @@ def exif_hints(path: str) -> tuple[float | None, int | None]:
     return lat, month
 
 
-def species_card(taxon_id: int, confidence: float) -> str:
-    r = INFO.loc[taxon_id]
-    lines = [f"## {r['name_es']}", f"*{r['scientific_name']}* · {r['name_en']} · {confidence:.0%} confidence", ""]
+def species_card(taxon_id: int, confidence: float, lang: str) -> str:
+    r, text = INFO.loc[taxon_id], TEXT[lang]
+    conf = t(lang, "confidence", p=f"{confidence:.0%}")
+    if lang == "en" and r["name_en"]:
+        lines = [f"## {r['name_en']}", f"*{r['scientific_name']}* · {r['name_es']} in Chile · {conf}", ""]
+    else:
+        lines = [f"## {r['name_es']}", f"*{r['scientific_name']}* · {r['name_en']} · {conf}", ""]
+
     tags = []
-    if r["establishment_chile"] == "endemic":
-        tags.append("**Endemic to Chile**")
-    elif r["establishment_chile"]:
-        tags.append(r["establishment_chile"].capitalize() + " in Chile")
-    if r["iucn_status"]:
-        tags.append(f"IUCN: {STATUS.get(r['iucn_status'], r['iucn_status'])}")
-    if r["chile_status"]:
-        tags.append(f"Chile: {r['chile_status']}")
+    if r["establishment_chile"] in ("endemic", "native", "introduced"):
+        tags.append(text[r["establishment_chile"]])
+    for code, key in ((r["iucn_status"], "iucn"), (r["chile_status"], "chile_status")):
+        if code:
+            tags.append(t(lang, key, s=text["status"].get(code, code)))
     if r["name_mapuche"]:
-        tags.append(f"Mapudungun: {r['name_mapuche']}")
+        tags.append(t(lang, "mapuche", s=r["name_mapuche"]))
     lines += [" · ".join(tags), ""]
 
-    fact = r["fact_en"] or r["summary_en"] or r["summary_es"]
+    other = "en" if lang == "es" else "es"
+    fact, note = r[f"fact_{lang}"], ""
+    if not fact:
+        fact, note = r[f"summary_{lang}"], text["from_wikipedia"]
+    if not fact:  # no summary in this language: show the other one and say so
+        fact, note = r[f"fact_{other}"] or r[f"summary_{other}"], text["other_language"]
     if fact:
-        fact = whole_sentences(fact, 450)
-        lines += [fact, ""]
-        if not r["fact_en"]:
-            lines += ["<sub>From Wikipedia.</sub>", ""]
-    lines.append(f"[More on iNaturalist]({r['inat_url']})")
+        lines += [whole_sentences(fact, 450), ""]
+        if note:
+            lines += [f"<sub>{note}</sub>", ""]
+    links = [f"[{text['inat']}]({r['inat_url']})"]
+    if r.get("avesdechile_url"):
+        links.append(f"[{text['avesdechile']}]({r['avesdechile_url']})")
+    lines.append(" · ".join(links))
     return "\n".join(lines)
 
 
-def identify(image_path, region, month_name):
+def identify(image_path, region, month_value, lang):
+    lang = lang if lang in TEXT else "es"
     if image_path is None:
-        return {}, "Upload a photo of a bird to start.", None, None, "", None
+        return {}, t(lang, "start"), None, None, "", None
 
     exif_lat, exif_month = exif_hints(image_path)
     lat = REGIONS.get(region) if region != UNKNOWN else exif_lat
-    month = MONTHS.index(month_name) + 1 if month_name != UNKNOWN else exif_month
+    month = int(month_value) if month_value not in (None, UNKNOWN) else exif_month
 
     image = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
     image.thumbnail((500, 500))  # the size of the training photos (iNaturalist "medium")
@@ -178,74 +188,97 @@ def identify(image_path, region, month_name):
     if lat is not None or month is not None:
         logp = logp + META["prior_weight"] * np.log(PRIOR.probs(lat, month))
         if lat is not None:
-            used.append("region" if region != UNKNOWN else "photo GPS")
+            used.append(t(lang, "u_region") if region != UNKNOWN else t(lang, "u_gps"))
         if month is not None:
-            used.append("month" if month_name != UNKNOWN else "photo date")
+            used.append(t(lang, "u_month") if month_value != UNKNOWN else t(lang, "u_date"))
     # Temperature scaling (fitted on validation photos): the ranking is unchanged, but the shown
     # confidence matches how often the model is right. T < 1 because label smoothing made it shy.
     probs = np.exp((logp - logp.max()) / META.get("temperature", 1.0))
     probs /= probs.sum()
 
     top = np.argsort(-probs)[:5]
-    labels = {name_of(CLASSES[i]): float(probs[i]) for i in top}
+    labels = {name_of(CLASSES[i], lang): float(probs[i]) for i in top}
     best = CLASSES[top[0]]
     r = INFO.loc[best]
 
-    card = species_card(best, float(probs[top[0]]))
+    card = species_card(best, float(probs[top[0]]), lang)
     if probs[top[0]] < 0.4:
-        card = (
-            "> **Not sure.** The top guesses are close: check the list on the right. "
-            "If the bird isn't one of the 75 species this model knows, it will still guess one of them.\n\n"
-            + card
-        )
-    context = f"Used {' and '.join(used)} to adjust the guess." if used else "Photo only (no region or month)."
+        card = t(lang, "not_sure", n=len(CLASSES)) + card
+    context = t(lang, "used", what=t(lang, "and").join(used)) if used else t(lang, "photo_only")
     if USE_CROP:
-        context += " Looked at the bird it found (left)." if found else " No bird found by the detector: used the whole photo."
+        context += t(lang, "crop_found") if found else t(lang, "crop_none")
     credits = [f"<sub>{context}"]
     if r["photo_attribution"]:
-        credits.append(f"Reference photo: {r['photo_attribution']}")
+        credits.append(t(lang, "ref_credit", s=r["photo_attribution"]))
     if r.get("sound_attribution"):
-        credits.append(f"Recording: {r['sound_attribution']}")
+        credits.append(t(lang, "song_credit", s=r["sound_attribution"]))
     credits = " · ".join(credits) + "</sub>"
 
     return labels, card, r["photo_url"] or None, r.get("sound_url") or None, credits, seen if found else None
 
 
+def region_choices(lang: str) -> list[tuple[str, str]]:
+    return [(t(lang, "unknown"), UNKNOWN), *((name, name) for name in REGIONS)]
+
+
+def month_choices(lang: str) -> list[tuple[str, str]]:
+    return [(t(lang, "unknown"), UNKNOWN), *((m, str(i)) for i, m in enumerate(TEXT[lang]["months"], 1))]
+
+
+def intro(lang: str) -> str:
+    photos = f"{META['test_photos']:,}".replace(",", "." if lang == "es" else ",")
+    return t(lang, "intro", n=len(CLASSES), top1=f"{META['test_top1']:.0%}", top5=f"{META['test_top5']:.0%}",
+             photos=photos, model=MODEL_NAME if lang == "en" else
+             MODEL_NAME.replace("fine-tuned", "ajustado con fotos de Chile").replace("linear probe", "capa lineal"))
+
+
+START = "es"  # replaced on page load by the browser's preferred language
+
 with gr.Blocks(title="Chile Bird ID") as demo:
-    gr.Markdown(
-        "# Chile Bird ID\n"
-        "Upload a photo of a bird seen in Chile. The model names the species out of "
-        f"{len(CLASSES)} common Chilean birds, and shows a fact and its song. "
-        f"Test accuracy: **{META['test_top1']:.0%}** top-1, **{META['test_top5']:.0%}** top-5 "
-        f"on {META['test_photos']:,} photos it never saw. Model: {MODEL_NAME}."
-    )
+    lang = gr.Radio(LANGUAGES, value=START, label="Idioma · Language")
+    header = gr.Markdown(intro(START))
     with gr.Row():
         with gr.Column():
-            photo = gr.Image(type="filepath", label="Bird photo", sources=["upload", "webcam", "clipboard"])
+            photo = gr.Image(type="filepath", label=t(START, "photo"), sources=["upload", "webcam", "clipboard"])
             with gr.Row():
-                region = gr.Dropdown([UNKNOWN, *REGIONS], value=UNKNOWN, label="Region (optional)")
-                month = gr.Dropdown([UNKNOWN, *MONTHS], value=UNKNOWN, label="Month (optional)")
-            button = gr.Button("Identify", variant="primary")
-            looked_at = gr.Image(label="What the model looked at", interactive=False, height=200, visible=USE_CROP)
+                region = gr.Dropdown(region_choices(START), value=UNKNOWN, label=t(START, "region"))
+                month = gr.Dropdown(month_choices(START), value=UNKNOWN, label=t(START, "month"))
+            button = gr.Button(t(START, "identify"), variant="primary")
+            looked_at = gr.Image(label=t(START, "looked_at"), interactive=False, height=200, visible=USE_CROP)
         with gr.Column():
-            top5 = gr.Label(num_top_classes=5, label="Top 5")
+            top5 = gr.Label(num_top_classes=5, label=t(START, "top5"))
             card = gr.Markdown()
             with gr.Row():
-                ref_photo = gr.Image(label="What it looks like", interactive=False, height=220)
-                song = gr.Audio(label="Its song", interactive=False)
+                ref_photo = gr.Image(label=t(START, "ref_photo"), interactive=False, height=220)
+                song = gr.Audio(label=t(START, "song"), interactive=False)
             credits = gr.Markdown()
+    footer = gr.Markdown(t(START, "footer"))
 
-    inputs = [photo, region, month]
+    def relabel(lang_code: str):
+        return (
+            intro(lang_code),
+            gr.update(label=t(lang_code, "photo")),
+            gr.update(choices=region_choices(lang_code), label=t(lang_code, "region")),
+            gr.update(choices=month_choices(lang_code), label=t(lang_code, "month")),
+            gr.update(value=t(lang_code, "identify")),
+            gr.update(label=t(lang_code, "looked_at")),
+            gr.update(label=t(lang_code, "top5")),
+            gr.update(label=t(lang_code, "ref_photo")),
+            gr.update(label=t(lang_code, "song")),
+            t(lang_code, "footer"),
+        )
+
+    def browser_language(request: gr.Request):
+        return pick_language(request.headers.get("accept-language") if request else None)
+
+    inputs = [photo, region, month, lang]
     outputs = [top5, card, ref_photo, song, credits, looked_at]
+    translated = [header, photo, region, month, button, looked_at, top5, ref_photo, song, footer]
     button.click(identify, inputs, outputs)
-    for component in inputs:
+    for component in (photo, region, month):
         component.change(identify, inputs, outputs)
-
-    gr.Markdown(
-        "<sub>Photos and recordings: iNaturalist contributors, Creative Commons licenses, credited per result. "
-        "Region and month nudge the guess toward birds that are actually seen there at that time of year. "
-        "If your photo has GPS and date data, they are used automatically.</sub>"
-    )
+    lang.change(relabel, lang, translated).then(identify, inputs, outputs)
+    demo.load(browser_language, None, lang)
 
 if __name__ == "__main__":
     demo.launch()

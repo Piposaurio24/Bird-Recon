@@ -183,3 +183,31 @@ def test_whole_sentences_skips_abbreviations():
     assert out.endswith("New Zealand.")  # not cut at "L. d." or "e.g."
     assert whole_sentences("Named by Stephen C. Lougheed in 1999. More text follows here", 40) == \
         "Named by Stephen C. Lougheed in 1999."
+
+
+def test_both_languages_have_the_same_text():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
+    from i18n import TEXT, pick_language
+
+    es, en = TEXT["es"], TEXT["en"]
+    assert es.keys() == en.keys()
+    assert len(es["months"]) == len(en["months"]) == 12
+    assert es["status"].keys() == en["status"].keys()
+    assert pick_language("es-CL,es;q=0.9,en;q=0.8") == "es"
+    assert pick_language("en-US,en;q=0.9") == "en"
+    assert pick_language("de-DE,es;q=0.5") == "es"
+    assert pick_language(None) == "en"
+
+
+def test_avesdechile_match():
+    from data.avesdechile_links import match, parse_index
+
+    page = ('<a href = "253.htm"><b>Milvago chimango</b></a><br><a href = "186.htm"><b>Zonotrichia capensis</b></a>'
+            '<a href = "074.htm"><b>Troglodytes aedon</b></a><a href = "053.htm"><b>Tachycineta leucopyga (meyeni)</b></a>')
+    index = parse_index(page)
+    site = "https://www.avesdechile.cl/"
+    assert match("Zonotrichia capensis", index) == site + "186.htm"  # same name
+    assert match("Daptrius chimango", index) == site + "253.htm"  # genus changed
+    assert match("Tachycineta leucopyga", index) == site + "053.htm"  # parenthesised synonym dropped
+    assert match("Troglodytes musculus", index) == site + "074.htm"  # split species: alias
+    assert match("Turdus falcklandii", index) == ""

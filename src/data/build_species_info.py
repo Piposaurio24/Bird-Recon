@@ -5,6 +5,7 @@ For each species in species.csv it collects, from iNaturalist:
     - whether the species is native, endemic or introduced in Chile
     - its global IUCN status, and a Chile-specific status if iNaturalist has one
     - the Spanish and English Wikipedia summaries, as a starting point for the fact
+      (when iNaturalist has no Spanish one, the intro of the Spanish Wikipedia article is used)
     - a reference photo and one CC-licensed song recording, preferably from Chile
 
 Columns it can't fill reliably are left empty for checking by hand:
@@ -15,10 +16,12 @@ If data/processed/species_info.csv already exists, hand-edited columns are kept.
 
 Usage:
     python src/data/build_species_info.py
+    python src/data/build_species_info.py --summaries-only   # only fill missing Spanish summaries
 """
 
 from __future__ import annotations
 
+import argparse
 import html
 import re
 import sys
@@ -31,11 +34,13 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from paths import PROCESSED, SPECIES_CSV  # noqa: E402
 
+from mapuche_candidates import article_text  # noqa: E402
+
 API = "https://api.inaturalist.org/v1"
 CHILE = 7182
 HEADERS = {"User-Agent": "chile-bird-id/0.1 (portfolio project)"}
 OUT = PROCESSED / "species_info.csv"
-HAND_COLUMNS = ["name_mapuche", "name_mapuche_source", "fact_es", "fact_en", "fact_checked", "notes"]
+HAND_COLUMNS = ["name_mapuche", "name_mapuche_source", "avesdechile_url", "fact_es", "fact_en", "fact_checked", "notes"]
 
 session = requests.Session()
 session.headers.update(HEADERS)
@@ -119,7 +124,39 @@ def statuses(t: dict) -> tuple[str, str]:
     return iucn, chile
 
 
+def first_paragraph(text: str) -> str:
+    """The article's lead paragraph (Wikipedia plain-text extracts put a newline between paragraphs)."""
+    return next((p.strip() for p in text.splitlines() if len(p.strip()) > 40 and not p.startswith("=")), "")
+
+
+def fill_spanish_summaries(df: pd.DataFrame) -> pd.DataFrame:
+    """For species without a Spanish summary on iNaturalist, use the Spanish Wikipedia lead paragraph."""
+    for i in df.index[df["summary_es"].fillna("") == ""]:
+        url = df.at[i, "wikipedia_es"]
+        linked = isinstance(url, str) and "/wiki/" in url
+        title = url.rsplit("/wiki/", 1)[1].replace("_", " ") if linked else df.at[i, "scientific_name"]
+        text, found = article_text(title)
+        lead = first_paragraph(text)
+        if not lead:  # renamed species are often still under the old name: try the Chilean common name,
+            text, found = article_text(df.at[i, "name_es"])  # but only if it lands on one species
+            lead = first_paragraph(text) if "especie" in first_paragraph(text)[:400] else ""
+        if lead:
+            df.at[i, "summary_es"], df.at[i, "wikipedia_es"] = lead, found
+        print(f"summary_es for {df.at[i, 'scientific_name']}: {'found' if lead else 'none'}")
+        time.sleep(1)
+    return df
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--summaries-only", action="store_true",
+                        help="only fill missing Spanish summaries in the existing table")
+    if parser.parse_args().summaries_only:
+        df = fill_spanish_summaries(pd.read_csv(OUT, keep_default_na=False))
+        df.to_csv(OUT, index=False, encoding="utf-8")
+        print(f"-> {OUT}")
+        return
+
     species = pd.read_csv(SPECIES_CSV)
     ids = species["taxon_id"].tolist()
     print(f"Fetching taxon details for {len(ids)} species...")
@@ -149,7 +186,7 @@ def main() -> None:
         rows.append(row)
         print(f"[{i}/{len(species)}] {row['name_es']} | {row['establishment_chile']} | song: {'yes' if row.get('sound_url') else 'no'}")
 
-    df = pd.DataFrame(rows)
+    df = fill_spanish_summaries(pd.DataFrame(rows))
     for col in HAND_COLUMNS:
         df[col] = False if col == "fact_checked" else ""
 

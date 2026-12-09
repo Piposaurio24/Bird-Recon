@@ -36,17 +36,18 @@ def main() -> None:
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="msedge")
-        page = browser.new_page(viewport={"width": 1280, "height": 1000}, device_scale_factor=1)
+        # English browser, so the app starts in English; the GIF ends by switching to Spanish
+        page = browser.new_page(viewport={"width": 1280, "height": 1000}, device_scale_factor=1, locale="en-US")
 
         def snap(ms: int) -> None:
             frames.append((Image.open(io.BytesIO(page.screenshot())).convert("RGB"), ms))
 
-        def wait_for_result(timeout=90) -> None:
+        def wait_for_result(timeout=90, done=("Used ", "Photo only")) -> None:
             start = time.time()
             page.wait_for_timeout(500)
             while time.time() - start < timeout:
                 busy = page.locator(".progress-text, .eta-bar, .generating").count()
-                if not busy and page.get_by_text("Used ").count() + page.get_by_text("Photo only").count():
+                if not busy and sum(page.get_by_text(text).count() for text in done):
                     return
                 page.wait_for_timeout(300)
             raise TimeoutError("no result from the app")
@@ -76,6 +77,11 @@ def main() -> None:
             wait_for_result()
             page.wait_for_timeout(1200)
         snap(4000)
+
+        page.get_by_label("Español").check()  # the same result, in Spanish
+        wait_for_result(done=("Usó ", "Solo la foto"))
+        page.wait_for_timeout(1500)
+        snap(4500)
         browser.close()
 
     out = Path(args.out)

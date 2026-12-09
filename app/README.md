@@ -13,7 +13,10 @@ license: mit
 # Chile Bird ID
 
 Upload a photo of a bird seen in Chile and get the species, its Chilean name, conservation status,
-a short fact and its song.
+a short fact and its song. In Spanish or English.
+
+Sube una foto de un ave vista en Chile y obtén la especie, su nombre en Chile, su estado de
+conservación, un dato y su canto. En español o inglés.
 
 A COCO-pretrained Faster R-CNN finds the bird and crops to it; BioCLIP (ViT-B/16), fine-tuned end to end
 on Creative Commons photos from iNaturalist, names one of 75 common Chilean species. An optional

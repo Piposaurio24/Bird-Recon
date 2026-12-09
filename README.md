@@ -2,9 +2,9 @@
 
 [![tests](https://github.com/Piposaurio24/Bird-Recon/actions/workflows/tests.yml/badge.svg)](https://github.com/Piposaurio24/Bird-Recon/actions/workflows/tests.yml)
 
-Upload a photo of a bird seen in Chile and get back the species, its Chilean name, conservation status, a short fact and its song.
+Upload a photo of a bird seen in Chile and get back the species, its Chilean name, conservation status, a short fact and its song. The app speaks Spanish and English: it follows the browser's language, with a switch at the top.
 
-![The app identifying a Magellanic Woodpecker half-hidden in branches, then adding region and month](docs/demo.gif)
+![The app identifying a Magellanic Woodpecker half-hidden in branches, adding region and month, then switching to Spanish](docs/demo.gif)
 
 <sub>Demo photo: (c) Jorge Herreros de Lartundo, CC BY, via iNaturalist (a test-set photo the model never trained on). Reference photo and song in the app: iNaturalist contributors, credited in the app.</sub>
 
@@ -55,7 +55,9 @@ src/
   data/pick_species.py        1. choose species
   data/download_photos.py     2. download photos + manifest (resumable)
   data/make_splits.py         3. train / val / test by observation
-  data/build_species_info.py  4. names, status, facts, songs
+  data/build_species_info.py  4. names, status, facts, songs (Spanish and English)
+  data/avesdechile_links.py      link each species to its avesdechile.cl page
+  data/mapuche_candidates.py     Mapudungun names stated in Spanish Wikipedia, for review
   data/detect_birds.py        5. bird boxes for every photo
   model/birdcrop.py              detector + crop, shared with the app
   model/bioclip_baselines.py  6. BioCLIP zero-shot and linear probe
@@ -66,7 +68,7 @@ src/
   model/prior.py                 the place + season prior
   export_app.py               8. copy a run into app/
   deploy_space.py             9. upload app/ to a Hugging Face Space
-app/                          the Hugging Face Space (self-contained)
+app/                          the Hugging Face Space (self-contained; i18n.py holds the Spanish and English text)
 results/                      metrics for every run
 reports/                      PDF summary and the script that builds it
 tests/                        split, prior, crop, fine-tuning and calibration tests (run on every push)
@@ -86,6 +88,7 @@ python src/data/pick_species.py --top 75
 python src/data/download_photos.py --images-dir "$BIRD_IMAGES_DIR"   # ~1 hour
 python src/data/make_splits.py
 python src/data/build_species_info.py
+python src/data/avesdechile_links.py
 python src/data/detect_birds.py                    # ~45 min on an RTX 4050
 python src/model/bioclip_baselines.py --crop       # zero-shot + linear probe
 python src/model/finetune_bioclip.py --crop        # the demo model, ~45 min on an RTX 4050
@@ -108,4 +111,4 @@ See the [model card](MODEL_CARD.md). In short: the model only knows 75 common sp
 
 The code is released under the [MIT license](LICENSE). That covers the code only: the photos, recordings and Wikipedia text keep their own licenses (below), and the trained model learned from mostly CC BY-NC photos, so use its weights non-commercially.
 
-Photos and sound recordings are by [iNaturalist](https://www.inaturalist.org) contributors under Creative Commons licenses, credited per photo in `data/processed/splits.csv` and in the app. Most are CC BY-NC, so this project is non-commercial. Species summaries come from Wikipedia (CC BY-SA). BioCLIP: Stevens et al., *BioCLIP: A Vision Foundation Model for the Tree of Life*, CVPR 2024 (MIT license).
+Photos and sound recordings are by [iNaturalist](https://www.inaturalist.org) contributors under Creative Commons licenses, credited per photo in `data/processed/splits.csv` and in the app. Most are CC BY-NC, so this project is non-commercial. Species summaries come from Wikipedia (CC BY-SA): Spanish Wikipedia for the Spanish view, English for the English one. Each species also links to its page on [avesdechile.cl](https://www.avesdechile.cl/), Juan Tassara's guide to the birds of Chile; the site's text and photos are not openly licensed, so the app links to it rather than copying from it. BioCLIP: Stevens et al., *BioCLIP: A Vision Foundation Model for the Tree of Life*, CVPR 2024 (MIT license).
