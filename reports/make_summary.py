@@ -45,9 +45,10 @@ plt.rcParams.update({"font.family": "Arial", "font.size": 9, "axes.edgecolor": M
 from PIL import Image as PILImage, ImageSequence  # noqa: E402
 
 _gif = PILImage.open(REPO / "docs/demo.gif")
-_last = [f.convert("RGB") for f in ImageSequence.Iterator(_gif)][-1]
-_last.save(TMP / "demo.png")
-demo_w, demo_h = _last.size
+_frames = [f.convert("RGB") for f in ImageSequence.Iterator(_gif)]
+_frames[-2].save(TMP / "demo_en.png")  # result in English, then the same result after switching to Spanish
+_frames[-1].save(TMP / "demo_es.png")
+demo_w, demo_h = _frames[-1].size
 
 # Chart: top-1 per model; colour = input (whole photo / cropped). The new model only ran on crops.
 fig, ax = plt.subplots(figsize=(6.6, 2.9))
@@ -215,16 +216,25 @@ story += [
     PageBreak(),
     Paragraph("Project status", h2),
     Paragraph("The app running locally: a CC BY test photo of a Magellanic Woodpecker, with region and month "
-              "added. This is the last frame of the demo GIF in the README.", body),
+              "added, in English (left) and after the switch to Spanish (right). These are the last two frames of "
+              "the demo GIF in the README. The app opens in the browser's language.", body),
     Spacer(1, 4),
-    Image(str(TMP / "demo.png"), width=150 * mm, height=150 * mm * demo_h / demo_w),
+    Table([[Image(str(TMP / f"demo_{l}.png"), width=86 * mm, height=86 * mm * demo_h / demo_w) for l in ("en", "es")]],
+          colWidths=[88 * mm, 88 * mm], hAlign="LEFT",
+          style=[("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]),
     Paragraph("Demo photo: (c) Jorge Herreros de Lartundo, CC BY, via iNaturalist. Reference photo and song: "
               "iNaturalist contributors, credited in the app.", small),
     Spacer(1, 6),
     table([["Item", "Status"],
            ["Code on GitHub", Paragraph("github.com/Piposaurio24/Bird-Recon (public, MIT license for the code)", cell)],
-           ["Automatic tests", Paragraph("23 tests run on every push with GitHub Actions; the README shows a badge", cell)],
+           ["Automatic tests", Paragraph("25 tests run on every push with GitHub Actions; the README shows a badge", cell)],
            ["Demo GIF", Paragraph("Done; tools/record_demo.py re-records it from the running app", cell)],
+           ["Spanish + English", Paragraph("<b>New.</b> Every label, month, status and message in both languages "
+                                           "(app/i18n.py). Spanish view shows Spanish Wikipedia summaries: 74 of 75 "
+                                           "(Hudsonian Whimbrel has no Spanish article, so English with a note).", cell)],
+           ["avesdechile.cl", Paragraph("<b>New.</b> Every species links to its page (75 of 75, each page checked). "
+                                        "Link only: the site's text and photos are not openly licensed. Using its "
+                                        "text would need written permission from the author, Juan Tassara.", cell)],
            ["Mapuche names", Paragraph("4 of 75 (pütiw, traru, wala, yali), each stated in its Spanish Wikipedia "
                                        "article, with the link kept. The rest are blank rather than guessed; the "
                                        "egret's \"trüla\" was dropped because English Wikipedia contradicts it.", cell)],
