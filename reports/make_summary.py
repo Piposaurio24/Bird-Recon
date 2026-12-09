@@ -16,7 +16,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 REPO, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 TMP = Path(tempfile.mkdtemp())
@@ -40,6 +40,14 @@ models = ["BioCLIP zero-shot", "EfficientNet-B0 fine-tuned", "BioCLIP + linear p
 
 plt.rcParams.update({"font.family": "Arial", "font.size": 9, "axes.edgecolor": MUTED, "text.color": INK,
                      "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": INK})
+
+# Last frame of the README demo GIF
+from PIL import Image as PILImage, ImageSequence  # noqa: E402
+
+_gif = PILImage.open(REPO / "docs/demo.gif")
+_last = [f.convert("RGB") for f in ImageSequence.Iterator(_gif)][-1]
+_last.save(TMP / "demo.png")
+demo_w, demo_h = _last.size
 
 # Chart: top-1 per model; colour = input (whole photo / cropped). The new model only ran on crops.
 fig, ax = plt.subplots(figsize=(6.6, 2.9))
@@ -92,6 +100,7 @@ body = ParagraphStyle("b", parent=ss["Normal"], fontName="Helvetica", fontSize=1
 small = ParagraphStyle("s", parent=body, fontSize=8.5, leading=11, textColor=MUTED)
 h1 = ParagraphStyle("h1", parent=body, fontName="Helvetica-Bold", fontSize=18, leading=22, spaceAfter=2)
 h2 = ParagraphStyle("h2", parent=body, fontName="Helvetica-Bold", fontSize=12.5, leading=16, spaceBefore=10, spaceAfter=4)
+cell = ParagraphStyle("cell", parent=body, fontSize=8.5, leading=11)
 big = ParagraphStyle("big", parent=body, fontName="Helvetica-Bold", fontSize=26, leading=30, textColor=BLUE)
 
 
@@ -203,11 +212,29 @@ story += [
                   f"{(ana['val_top1_flip_tta'] - ana['val_top1_plain']) * 100:.2f} points on validation, "
                   "so the app skips it rather than doubling the time per photo.", body),
     ]),
-    Paragraph("Still to do", h2),
-    Paragraph("Deploy the web demo once a GitHub repository exists (the fine-tuned weights are 173 MB, so they "
-              "need Git LFS or a Hugging Face model repo) &middot; check species facts by hand &middot; add "
-              "Mapuche names &middot; record a demo GIF.", body),
+    PageBreak(),
+    Paragraph("Project status", h2),
+    Paragraph("The app running locally: a CC BY test photo of a Magellanic Woodpecker, with region and month "
+              "added. This is the last frame of the demo GIF in the README.", body),
+    Spacer(1, 4),
+    Image(str(TMP / "demo.png"), width=150 * mm, height=150 * mm * demo_h / demo_w),
+    Paragraph("Demo photo: (c) Jorge Herreros de Lartundo, CC BY, via iNaturalist. Reference photo and song: "
+              "iNaturalist contributors, credited in the app.", small),
+    Spacer(1, 6),
+    table([["Item", "Status"],
+           ["Code on GitHub", Paragraph("github.com/Piposaurio24/Bird-Recon (public, MIT license for the code)", cell)],
+           ["Automatic tests", Paragraph("23 tests run on every push with GitHub Actions; the README shows a badge", cell)],
+           ["Demo GIF", Paragraph("Done; tools/record_demo.py re-records it from the running app", cell)],
+           ["Mapuche names", Paragraph("4 of 75 (pütiw, traru, wala, yali), each stated in its Spanish Wikipedia "
+                                       "article, with the link kept. The rest are blank rather than guessed; the "
+                                       "egret's \"trüla\" was dropped because English Wikipedia contradicts it.", cell)],
+           ["Species facts", Paragraph("Read through by Claude: none found false, 9 flagged (off-topic for Chile, "
+                                       "introduced status missing, old genus names). Still needs a person's check.", cell)],
+           ["Online demo", Paragraph("<b>Waiting on a Hugging Face login.</b> src/deploy_space.py creates the Space "
+                                     "and uploads the app with its 173 MB model in one command.", cell)]],
+          [38 * mm, 136 * mm]),
 ]
+story[-1].setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT"), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
 
 doc = SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm,
                         bottomMargin=16 * mm, title="Chile Bird ID: results summary")
