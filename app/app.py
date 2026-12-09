@@ -7,7 +7,6 @@ On Hugging Face Spaces this folder is the whole Space.
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime
 from pathlib import Path
 
@@ -19,6 +18,7 @@ from PIL import Image, ImageOps
 from torchvision import transforms as T
 
 from prior import LocationPrior
+from text import whole_sentences
 
 try:  # present when the exported model was trained on bird crops
     from birdcrop import crop, find_birds, load_detector
@@ -129,17 +129,6 @@ def exif_hints(path: str) -> tuple[float | None, int | None]:
     except Exception:
         pass
     return lat, month
-
-
-def whole_sentences(text: str, limit: int) -> str:
-    """Up to `limit` characters, ending at a full stop. iNaturalist's Wikipedia summaries
-    are themselves cut off mid-sentence ("..."), so never show the tail as it comes."""
-    text = text.removesuffix("...").strip()
-    if len(text) <= limit and text.endswith("."):
-        return text
-    # Sentence ends inside the limit, skipping initials such as "Stephen C. Lougheed".
-    ends = [m.end() for m in re.finditer(r"(?<! [A-Z])\.(?= )", text[: limit + 1])]
-    return text[: ends[-1]] if ends else text[:limit].rsplit(" ", 1)[0] + "…"
 
 
 def species_card(taxon_id: int, confidence: float) -> str:

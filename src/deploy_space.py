@@ -21,7 +21,7 @@ from paths import ROOT  # noqa: E402
 
 APP = ROOT / "app"
 IGNORE = ["__pycache__/*", "*.pyc", "flagged/*", ".gradio/*"]
-REQUIRED = ["README.md", "app.py", "requirements.txt", "model.pt", "model_meta.json", "prior.json", "prior.py",
+REQUIRED = ["README.md", "app.py", "text.py", "requirements.txt", "model.pt", "model_meta.json", "prior.json", "prior.py",
             "species_info.csv"]
 
 

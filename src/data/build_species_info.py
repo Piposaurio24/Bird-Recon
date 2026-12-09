@@ -8,7 +8,8 @@ For each species in species.csv it collects, from iNaturalist:
     - a reference photo and one CC-licensed song recording, preferably from Chile
 
 Columns it can't fill reliably are left empty for checking by hand:
-    name_mapuche, fact_es, fact_en (and fact_checked stays False until you do)
+    name_mapuche (+ name_mapuche_source: where it is stated; see mapuche_candidates.py),
+    fact_es, fact_en (and fact_checked stays False until you do)
 
 If data/processed/species_info.csv already exists, hand-edited columns are kept.
 
@@ -34,7 +35,7 @@ API = "https://api.inaturalist.org/v1"
 CHILE = 7182
 HEADERS = {"User-Agent": "chile-bird-id/0.1 (portfolio project)"}
 OUT = PROCESSED / "species_info.csv"
-HAND_COLUMNS = ["name_mapuche", "fact_es", "fact_en", "fact_checked", "notes"]
+HAND_COLUMNS = ["name_mapuche", "name_mapuche_source", "fact_es", "fact_en", "fact_checked", "notes"]
 
 session = requests.Session()
 session.headers.update(HEADERS)

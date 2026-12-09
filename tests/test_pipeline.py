@@ -171,3 +171,15 @@ def test_cluster_bootstrap_keeps_observations_together():
     ci = cluster_bootstrap(a, a, groups, n=500)
     assert ci["diff"] == [0.0, 0.0]
     assert ci["a"][0] == 0.0 and ci["a"][1] == 1.0  # resampling whole sightings: 0, 0.5 or 1
+
+
+def test_whole_sentences_skips_abbreviations():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
+    from text import whole_sentences
+
+    kelp = ("The kelp gull is a gull of the Southern Hemisphere. The nominate L. d. dominicanus is found "
+            "around South America (e.g. Chile) and New Zealand. L. d. vetula is found in Africa and has dark eyes.")
+    out = whole_sentences(kelp, 160)
+    assert out.endswith("New Zealand.")  # not cut at "L. d." or "e.g."
+    assert whole_sentences("Named by Stephen C. Lougheed in 1999. More text follows here", 40) == \
+        "Named by Stephen C. Lougheed in 1999."
