@@ -1,0 +1,13 @@
+{
+  "runtime": "node",
+  "photos": 4362,
+  "top1": 0.9053186611646034,
+  "top1_with_prior": 0.9128839981659789,
+  "fast_box_used": 0.7707473635946813,
+  "bird_found": 0.9426868408986704,
+  "not_sure": 0.039202200825309494,
+  "seconds_per_photo": 1.215,
+  "parity": null,
+  "weights": "int8",
+  "split": "test"
+}

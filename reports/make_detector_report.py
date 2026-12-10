@@ -27,6 +27,11 @@ test = pd.read_csv(R / "test.csv")
 pv = json.loads((R / "val_paired.json").read_text())
 pt = json.loads((R / "test_paired.json").read_text())
 app = json.loads((R / "app_cpu_timing.json").read_text())
+WEB = REPO / "results" / "web"
+wv = json.loads((WEB / "val.json").read_text())
+wt = json.loads((WEB / "test.json").read_text())
+wn = json.loads((WEB / "notes.json").read_text())
+LIVE = "https://piposaurio24-chile-bird-id.static.hf.space"
 CHOSEN = "mbv3_512>0.7|r50_512"
 
 NAMES = {
@@ -139,7 +144,7 @@ story = []
 P = lambda text, st=body: story.append(Paragraph(text, st))  # noqa: E731
 
 P("Chile Bird ID: a faster bird detector", h1)
-P("9 December 2026  -  results of the detector speed test, and what each number means", small)
+P("9 December 2026  -  results of the detector speed test, the online version, and what each number means", small)
 story.append(Spacer(1, 8))
 
 ref_t, mix_t = pt["top1_current"], pt["top1_cascade"]
@@ -166,8 +171,12 @@ P("Before the app can name a bird, a <i>detector</i> finds where the bird is in 
 P("What was decided", h2)
 P(f"<b>The mix with a 0.7 cut-off is now in the app</b> (code, tests and docs updated). It was chosen on the "
   "validation photos, then checked once on the test photos, which were not used to choose it. "
-  "<b>Not yet done:</b> putting it online. Hugging Face now asks for a paid PRO plan to host a Gradio app on "
-  "its basic CPU, so the app has not been deployed yet. All speeds here are laptop measurements.")
+  "<b>Then it went online</b>, at "
+  f"<link href='{LIVE}' color='{BLUE}'>piposaurio24-chile-bird-id.static.hf.space</link>. Hugging Face asks for a "
+  "paid plan to run a Python (Gradio) app, so instead the models run inside the visitor's browser, which is free "
+  "to host. On the test photos the online version scores "
+  f"{pct(wt['top1'])}, the same as the Python app with the mix ({pct(mix_t)}); see section 4. "
+  "Speeds in sections 1 to 3 are laptop measurements of the Python app.")
 
 # --- Validation -------------------------------------------------------------------------------
 P("1. All options, on the validation photos", h2)
@@ -224,12 +233,51 @@ story.append(KeepTogether([
               f"{app['photos']} test photos with the laptop limited to 2 CPU cores.", body),
     Image(str(TMP / "apptime.png"), width=W, height=W * 1.6 / 6.8),
     Paragraph("The average is higher than the typical photo because about one photo in four still needs the slow "
-              "detector and takes about 7 s. A basic Hugging Face Space also has 2 CPU cores, so it should be in "
-              "the same range, but that is an expectation until it is measured online.", small),
+              "detector and takes about 7 s. These times are for the Python app; the online version runs in the "
+              "browser instead (section 4).", small),
 ]))
 
 # --- Glossary ---------------------------------------------------------------------------------
-P("4. What each number means", h2)
+P("4. The online version (runs in your browser)", h2)
+P("The page downloads the three models once and then runs them on the visitor's own computer or phone, with a "
+  "library called onnxruntime-web. Nothing is uploaded: the photo never leaves the device. To make the download "
+  "reasonable, the models' numbers are stored with 8 bits instead of 32, which makes them four times smaller. "
+  "The browser code also had to copy exactly how the Python app shrinks photos, so it sees the same pixels.")
+rows = [["", "Python app (mix)", "Online version"],
+        ["Top-1, validation photos", pct(pv["top1_cascade"]), pct(wv["top1"])],
+        ["Top-1, test photos (checked once)", pct(mix_t), pct(wt["top1"])],
+        ["Top-1 + region & month, test", "-", pct(wt["top1_with_prior"])],
+        ["Bird found, test", "-", pct(wt["bird_found"])],
+        ["Used MobileNet's box, test", pct(pt["fast_box_used"]), pct(wt["fast_box_used"])],
+        ["'Not sure' warning shown, test", "-", pct(wt["not_sure"])],
+        ["Model download", "-", f"{wn['sizes_mb']['classifier'] + wn['sizes_mb']['det_fast']:.0f} MB, + "
+                                f"{wn['sizes_mb']['det_slow']:.0f} MB if needed"],
+        ["Time per photo (laptop)", f"{app['mix_mean_s']:.1f} s (2 CPU cores)", "about 1.3 to 1.5 s (Edge)"]]
+story.append(table(rows, [W * 0.44, W * 0.28, W * 0.28]))
+P("The online test score was measured by running the same browser code in Node on all "
+  f"{wt['photos']:,} test photos, once. '-' means not measured for the Python app with the mix. Times are not comparable one to one: "
+  "the Python figure is limited to 2 CPU cores, while the browser uses what the laptop gives it.", small)
+story.append(Spacer(1, 4))
+P("Checks before and after going live", h3)
+par = wn["parity_vs_python"]
+v1 = wn["val1000_top1"]
+for line in [
+    f"Same answer as Python: {par['same_top1']} of {par['reference_photos']} photos give the same first answer, "
+    f"with bird boxes at most {par['largest_box_diff_px']:.1f} pixels apart.",
+    f"8-bit vs. full-size models on 1,000 validation photos: {pct(v1['fp32'])} vs. {pct(v1['int8'])} "
+    f"({v1['int8_newly_right']} newly right, {v1['int8_newly_wrong']} newly wrong). The smaller models cost nothing measurable.",
+    f"Size of all three models: {wn['sizes_mb']['fp32_total']} MB at full size, {wn['sizes_mb']['int8_total']} MB with 8 bits.",
+    f"Live page in Edge: {wn['live_edge_check']['passed']} of {wn['live_edge_check']['photos']} photos identified "
+    "without errors (25 validation photos, a large JPEG and a PNG), including photos that need the big detector. "
+    f"Typical time {wn['live_edge_check']['median_s_per_photo']:.1f} s per photo after the first download "
+    "(about 10 s for the very first photo).",
+    "A bug found after launch and fixed: about 1 photo in 4, the ones that need the big detector, failed with "
+    "\"couldn't load or run the model\". The page handed the same photo data to both detectors, and the first one "
+    "used it up. It now gives each detector its own copy, and the Edge check above includes photos that need the big detector.",
+]:
+    P(f"- {line}", body)
+
+P("5. What each number means", h2)
 terms = [
     ("Top-1 accuracy",
      "The share of photos where the app's first answer is the right species. 91% means about 91 of every 100 "
@@ -275,6 +323,14 @@ terms = [
      "The range the true difference probably lies in, given that we only have a few thousand photos. It is found "
      "by re-drawing the test set thousands of times, keeping photos of the same sighting together. If the range "
      "includes zero, the difference is too small to separate from luck."),
+    ("ONNX",
+     "A standard file format for trained models, so they can run outside Python, here in a web browser."),
+    ("8-bit weights",
+     "A model is millions of numbers (weights). Storing each with 8 bits instead of 32 makes the file four times "
+     "smaller; the maths is still done at full precision. It can change a few answers, so it was checked (section 4)."),
+    ("Runs in the browser",
+     "The visitor's device does the work, not a server. Hosting is free and the photo stays private; the cost is a "
+     "one-time download and a speed that depends on the visitor's device."),
     ("The 0.3-point rule",
      "Decided before looking: take the fastest option that loses at most 0.3 points of validation top-1. That "
      "picked the 0.5 cut-off (-0.25 points, 1.40 s). We took 0.7 instead: 0.2 s slower, and practically no loss "
@@ -287,13 +343,17 @@ gl.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0
                         ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
 story.append(gl)
 
-P("5. Also done today", h2)
+P("6. Also done today", h2)
 for line in [
     "README and model card: the old '3 s per photo' replaced with the measured speed, and the detector mix described.",
     "Spanish README (README.es.md), linked from the English one.",
     "A test that checks the mix falls back to the big detector when MobileNet is unsure or finds nothing "
     "(28 tests in total, all passing).",
-    "Reproduce: python src/model/detector_speed.py --split val --cascades; results in results/detector_speed/.",
+    "The browser version (web/), its export and check scripts (src/web/, web/check/, tools/check_web.py), "
+    "and a new demo GIF recorded from the live page.",
+    "README, Spanish README and model card: live link, browser-version results and how to reproduce them.",
+    "Reproduce: python src/model/detector_speed.py --split val --cascades; results in results/detector_speed/ "
+    "and results/web/.",
 ]:
     P(f"- {line}", body)
 

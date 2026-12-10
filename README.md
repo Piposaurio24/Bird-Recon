@@ -6,6 +6,8 @@
 
 Upload a photo of a bird seen in Chile and get back the species, its Chilean name, conservation status, a short fact and its song. The app speaks Spanish and English: it follows the browser's language, with a switch at the top.
 
+**Try it: [piposaurio24-chile-bird-id.static.hf.space](https://piposaurio24-chile-bird-id.static.hf.space)** (free, no sign-up). The models run in your browser, so the photo never leaves your device. The first visit downloads 107 MB of models; after that a photo takes about 1.5 s on a laptop.
+
 ![The app identifying a Magellanic Woodpecker half-hidden in branches, adding region and month, then switching to Spanish](docs/demo.gif)
 
 <sub>Demo photo: (c) Jorge Herreros de Lartundo, CC BY, via iNaturalist (a test-set photo the model never trained on). Reference photo and song in the app: iNaturalist contributors, credited in the app.</sub>
@@ -38,6 +40,8 @@ The demo uses the last row. The fine-tuning gain is real: a bootstrap that resam
 - **The remaining errors are mostly hard cases**: look-alike pairs that birders also confuse (Patagonian vs. Gray-hooded Sierra-Finch, Austral Blackbird vs. Shiny Cowbird, the large hawks), plus photos with no usable view of the bird (a feather, footprints, a shot through binoculars). These are valid evidence on iNaturalist but unfair to a classifier.
 - **Check the data, not just the code.** 13 photos were attached to more than one iNaturalist sighting, sometimes of different species, and 6 of them sat in two splits. They are now dropped, and a test checks the split.
 
+- **The browser version keeps the accuracy.** Exported to ONNX with 8-bit weights, the three models shrink from 598 MB to 151 MB, and the page gets 90.5% top-1 on the test set, the same as the Python app (90.5%). On 1,000 validation photos the 8-bit weights turned 4 wrong answers right and 2 right answers wrong, compared with full precision. Matching Pillow's image resizing exactly in JavaScript keeps the page's answers the same as Python's (40 of 40 checked).
+
 Per-run metrics, per-species accuracy, confusion matrices and training curves are in [results/](results/), and PDF summaries are in [reports/](reports/) (the latest are `summary_2026-12-08.pdf` and `detector_speed_2026-12-09.pdf`, on making the app faster).
 
 ## How it works
@@ -47,7 +51,7 @@ Per-run metrics, per-species accuracy, confusion matrices and training curves ar
 3. **Detect.** Faster R-CNN (ResNet-50 FPN v2, COCO) finds the most confident "bird" box. In the app, a lighter MobileNet-v3 Faster R-CNN runs first, and the ResNet-50 runs only when MobileNet is less than 70% sure it found a bird. The crop is a square around the box with a 25% margin, so some context survives. If no bird is found, the whole photo is used.
 4. **Classify.** BioCLIP's image encoder (ViT-B/16) turns the crop into a 512-number embedding, and a linear layer maps it to the 75 species. The layer starts as a logistic regression fitted on frozen embeddings; then the encoder and layer are fine-tuned together on the 20,353 training crops (AdamW, layer-wise learning-rate decay 0.75, cosine schedule, label smoothing, 8 epochs; the best epoch is picked on validation).
 5. **Where and when.** Chile is 4,300 km long and 180 km wide, so latitude captures most of its geography. Counts of training observations per 3° latitude band and season give p(species | place, season). This is added to the classifier's log-probabilities with a weight chosen on validation.
-6. **Demo.** A Gradio app returns the top 5, the Chilean name, conservation status (IUCN and Chile's), a short fact, a reference photo and a recording, and shows the crop it looked at. Region and month are optional; GPS and date are read from the photo when present. On 2 CPU cores, the size of a basic Hugging Face Space, it takes about 1 s for most photos and 7 s for the quarter or so that need the slower detector (1.6 s on average, down from 8 s).
+6. **Demo.** The live app is a static web page: [onnxruntime-web](https://onnxruntime.ai/docs/tutorials/web/) runs the same three models on the visitor's device, so hosting is free and the photo is never uploaded. It returns the top 5, the Chilean name, conservation status (IUCN and Chile's), a short fact, a reference photo and a recording, and shows the crop it looked at. Region and month are optional; GPS and date are read from the photo when present. In Edge on a laptop it takes about 1.5 s per photo, after a one-time 107 MB download (the slower detector, 44 MB more, is fetched the first time it is needed). The Gradio version in `app/` does the same in Python: on 2 CPU cores it takes about 1 s for most photos and 7 s for the quarter or so that need the slower detector (1.6 s on average, down from 8 s).
 
 ## Repository
 
@@ -70,12 +74,20 @@ src/
   model/prior.py                 the place + season prior
   model/detector_speed.py        faster detectors for the CPU app (MobileNet first, ResNet-50 as backup)
   export_app.py               8. copy a run into app/
-  deploy_space.py             9. upload app/ to a Hugging Face Space
-app/                          the Hugging Face Space (self-contained; i18n.py holds the Spanish and English text)
+  deploy_space.py             9. upload app/ to a Hugging Face Space (Gradio; needs a paid Space)
+  web/export_onnx.py         10. export the three models to ONNX (fp16 or 8-bit weights)
+  web/export_data.py         10. species info, prior and text for the web page
+  web/make_check_data.py         photo lists and Python reference outputs for the checks
+  web/deploy_web.py          11. upload web/ to a static Hugging Face Space (free)
+app/                          the Gradio app (self-contained; i18n.py holds the Spanish and English text)
+web/                          the live browser app (index.html, app.js, pipeline.js)
+web/check/accuracy.mjs        runs the browser pipeline in Node on a whole split
 results/                      metrics for every run
 reports/                      PDF summary and the script that builds it
 tests/                        split, prior, crop, detector fallback, fine-tuning and calibration tests (run on every push)
-tools/record_demo.py          records docs/demo.gif from the running app
+tools/serve_web.py            serves web/ locally with the headers the page needs
+tools/check_web.py            opens the page in Edge and identifies 27 photos
+tools/record_demo.py          records docs/demo.gif from the live page
 ```
 
 ## Reproduce
@@ -100,6 +112,14 @@ python src/model/train.py --name effnet_b0_crop --crop && python src/model/evalu
 python src/export_app.py --name bioclip_ft_crop
 python app/app.py                                  # http://127.0.0.1:7860
 python src/deploy_space.py                         # needs a Hugging Face token (hf auth login)
+
+python src/web/export_onnx.py --weights int8 --out web/models
+python src/web/export_data.py
+cd web/check && npm ci && cd ../..
+python src/web/make_check_data.py --split val
+node web/check/accuracy.mjs web/models runs/web/val_photos.json --reference runs/web/val_reference.json
+python tools/serve_web.py 8765 & python tools/check_web.py --url http://localhost:8765
+python src/web/deploy_web.py                       # a free static Space
 
 pytest -q
 ```

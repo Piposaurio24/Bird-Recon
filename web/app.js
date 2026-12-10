@@ -296,4 +296,6 @@ document.addEventListener("paste", (e) => choose([...e.clipboardData.files].find
 
 relabel();
 // Start downloading the two models every photo needs while the visitor picks one.
-Promise.all([session("det_fast"), session("classifier")]).catch(() => {});
+Promise.all([session("det_fast"), session("classifier")])
+  .then(() => { document.body.dataset.ready = "1"; })  // tests and the demo recorder wait for this
+  .catch(() => {});

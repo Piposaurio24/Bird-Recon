@@ -1,0 +1,29 @@
+{
+  "runtime": "onnxruntime-web (wasm)",
+  "parity_vs_python": {
+    "reference_photos": 40,
+    "same_top1": 40,
+    "box_found_differs": 0,
+    "largest_box_diff_px": 4.48,
+    "largest_logit_diff": 0.279
+  },
+  "sizes_mb": {
+    "classifier": 87.1,
+    "det_fast": 20.0,
+    "det_slow": 44.2,
+    "fp32_total": 598,
+    "int8_total": 151
+  },
+  "val1000_top1": {
+    "fp32": 0.889,
+    "fp16": 0.889,
+    "int8": 0.891,
+    "int8_newly_right": 4,
+    "int8_newly_wrong": 2
+  },
+  "live_edge_check": {
+    "photos": 27,
+    "passed": 27,
+    "median_s_per_photo": 1.3
+  }
+}

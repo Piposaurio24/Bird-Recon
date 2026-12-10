@@ -6,6 +6,8 @@
 
 Sube una foto de un ave vista en Chile y obtén la especie, su nombre en Chile, su estado de conservación, un dato breve y su canto. La app está en español e inglés: sigue el idioma del navegador y tiene un selector arriba.
 
+**Pruébala: [piposaurio24-chile-bird-id.static.hf.space](https://piposaurio24-chile-bird-id.static.hf.space)** (gratis, sin registrarse). Los modelos corren en tu navegador, así que la foto nunca sale de tu dispositivo. La primera visita descarga 107 MB de modelos; después cada foto toma cerca de 1,5 s en un notebook.
+
 ![La app identificando un carpintero negro medio oculto entre ramas, agregando región y mes, y cambiando a español](docs/demo.gif)
 
 <sub>Foto de la demo: (c) Jorge Herreros de Lartundo, CC BY, vía iNaturalist (una foto del conjunto de prueba que el modelo nunca vio al entrenar). Foto de referencia y canto en la app: contribuyentes de iNaturalist, acreditados en la app.</sub>
@@ -38,6 +40,8 @@ Top-1 es el porcentaje de fotos en que la primera respuesta es la correcta; top-
 - **Los errores que quedan son sobre todo casos difíciles**: pares que también confunden los observadores de aves (cometocino patagónico vs. de Gay, tordo vs. mirlo, los aguiluchos y peucos grandes), más fotos sin una vista útil del ave (una pluma, huellas, una foto a través de binoculares). Son evidencia válida en iNaturalist, pero injustas para un clasificador.
 - **Revisar los datos, no solo el código.** 13 fotos estaban asociadas a más de un avistamiento en iNaturalist, a veces de especies distintas, y 6 quedaron en dos conjuntos a la vez. Ahora se descartan, y un test verifica la división.
 
+- **La versión para el navegador mantiene la precisión.** Exportados a ONNX con pesos de 8 bits, los tres modelos bajan de 598 MB a 151 MB, y la página acierta el 90,5% en el conjunto de prueba, lo mismo que la app en Python (90,5%). En 1.000 fotos de validación, los pesos de 8 bits corrigieron 4 respuestas y equivocaron 2, comparados con la precisión completa. Imitar exactamente en JavaScript el redimensionado de imágenes de Pillow hace que la página responda lo mismo que Python (40 de 40 revisadas).
+
 Las métricas de cada experimento, la precisión por especie, las matrices de confusión y las curvas de entrenamiento están en [results/](results/), y los resúmenes en PDF en [reports/](reports/).
 
 ## Cómo funciona
@@ -47,7 +51,7 @@ Las métricas de cada experimento, la precisión por especie, las matrices de co
 3. **Detectar.** Faster R-CNN (ResNet-50 FPN v2, COCO) encuentra la caja de "ave" más confiable. En la app corre primero un Faster R-CNN MobileNet-v3, más liviano, y el ResNet-50 solo cuando MobileNet está menos de 70% seguro de haber encontrado un ave. El recorte es un cuadrado alrededor de la caja con un margen del 25%, para conservar algo de contexto. Si no encuentra ave, se usa la foto completa.
 4. **Clasificar.** El codificador de imágenes de BioCLIP (ViT-B/16) convierte el recorte en un vector de 512 números, y una capa lineal lo lleva a las 75 especies. La capa parte como una regresión logística ajustada sobre los vectores congelados; luego codificador y capa se ajustan juntos con los 20.353 recortes de entrenamiento (AdamW, tasa de aprendizaje decreciente por capa 0,75, calendario coseno, suavizado de etiquetas, 8 épocas; la mejor se elige en validación).
 5. **Dónde y cuándo.** Chile mide 4.300 km de largo y 180 km de ancho, así que la latitud resume la mayor parte de su geografía. Los conteos de observaciones de entrenamiento por franja de 3° de latitud y estación dan p(especie | lugar, estación), que se suma a las log-probabilidades del clasificador con un peso elegido en validación.
-6. **Demo.** Una app en Gradio entrega las 5 especies más probables, el nombre en Chile, el estado de conservación (UICN y el de Chile), un dato breve, una foto de referencia y una grabación, y muestra el recorte que miró. Región y mes son opcionales; si la foto trae GPS y fecha, se leen de ella. Con 2 núcleos de CPU, como un Space básico de Hugging Face, toma cerca de 1 s en la mayoría de las fotos y 7 s en más o menos el cuarto que necesita el detector lento (1,6 s en promedio, antes 8 s).
+6. **Demo.** La app en línea es una página web estática: [onnxruntime-web](https://onnxruntime.ai/docs/tutorials/web/) corre los mismos tres modelos en el dispositivo de quien la visita, así que el hosting es gratis y la foto nunca se sube. Entrega las 5 especies más probables, el nombre en Chile, el estado de conservación (UICN y el de Chile), un dato breve, una foto de referencia y una grabación, y muestra el recorte que miró. Región y mes son opcionales; si la foto trae GPS y fecha, se leen de ella. En Edge, en un notebook, toma cerca de 1,5 s por foto, tras una descarga única de 107 MB (el detector lento, 44 MB más, se descarga la primera vez que se necesita). La versión en Gradio de `app/` hace lo mismo en Python: con 2 núcleos de CPU toma cerca de 1 s en la mayoría de las fotos y 7 s en más o menos el cuarto que necesita el detector lento (1,6 s en promedio, antes 8 s).
 
 ## Repositorio
 
@@ -70,12 +74,20 @@ src/
   model/prior.py                 el prior de lugar + estación
   model/detector_speed.py        detectores más rápidos para la app en CPU (MobileNet primero, ResNet-50 de respaldo)
   export_app.py               8. copiar un experimento a app/
-  deploy_space.py             9. subir app/ a un Space de Hugging Face
-app/                          el Space de Hugging Face (autocontenido; i18n.py tiene los textos en español e inglés)
+  deploy_space.py             9. subir app/ a un Space de Hugging Face (Gradio; requiere un Space pagado)
+  web/export_onnx.py         10. exportar los tres modelos a ONNX (pesos fp16 u 8 bits)
+  web/export_data.py         10. datos de especies, prior y textos para la página web
+  web/make_check_data.py         listas de fotos y salidas de referencia de Python para las pruebas
+  web/deploy_web.py          11. subir web/ a un Space estático de Hugging Face (gratis)
+app/                          la app en Gradio (autocontenida; i18n.py tiene los textos en español e inglés)
+web/                          la app en línea para el navegador (index.html, app.js, pipeline.js)
+web/check/accuracy.mjs        corre el pipeline del navegador en Node sobre un conjunto completo
 results/                      métricas de cada experimento
 reports/                      resúmenes en PDF y los scripts que los generan
 tests/                        tests de división, prior, recorte, detector, ajuste fino y calibración (corren en cada push)
-tools/record_demo.py          graba docs/demo.gif desde la app en ejecución
+tools/serve_web.py            sirve web/ localmente con los encabezados que la página necesita
+tools/check_web.py            abre la página en Edge e identifica 27 fotos
+tools/record_demo.py          graba docs/demo.gif desde la página en línea
 ```
 
 ## Reproducir
@@ -101,6 +113,14 @@ python src/model/detector_speed.py --split val     # detectores más rápidos (v
 python src/export_app.py --name bioclip_ft_crop
 python app/app.py                                  # http://127.0.0.1:7860
 python src/deploy_space.py                         # requiere un token de Hugging Face (hf auth login)
+
+python src/web/export_onnx.py --weights int8 --out web/models
+python src/web/export_data.py
+cd web/check && npm ci && cd ../..
+python src/web/make_check_data.py --split val
+node web/check/accuracy.mjs web/models runs/web/val_photos.json --reference runs/web/val_reference.json
+python tools/serve_web.py 8765 & python tools/check_web.py --url http://localhost:8765
+python src/web/deploy_web.py                       # un Space estático gratis
 
 pytest -q
 ```

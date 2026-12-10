@@ -6,6 +6,7 @@
 - **Pipeline:** Faster R-CNN (ResNet-50 FPN v2, COCO weights, torchvision) finds the bird and crops a square around it with a 25% margin, or keeps the whole photo if no bird is found. Then the BioCLIP ViT-B/16 image encoder produces a unit-length embedding, and a linear layer gives 75 class probabilities. The layer was initialised from a logistic regression on frozen embeddings, then encoder and layer were fine-tuned together (AdamW, top-block LR 3e-5 with layer-wise decay 0.75, head LR 3e-4, cosine schedule, label smoothing 0.1, 8 epochs, best epoch on validation; a WiSE-FT blend with the original weights was tried on validation and not needed). Optionally, a latitude-band × season prior is added in log space, with a weight of 0.5 chosen on validation.
 - **Size:** detectors 43M (ResNet-50) and 19M (MobileNet-v3) parameters, downloaded at start-up; fine-tuned BioCLIP image encoder 86M and head 38K (`model.pt`, 173 MB in fp16).
 - **Speed:** on 2 CPU cores, 1.1 s per photo (median) and 1.6 s on average. The app runs the MobileNet detector first and the ResNet-50 only when MobileNet is less than 70% sure of a bird (23% of test photos). On test this detector pair scores 0.16 points lower than the ResNet-50 alone, a difference within noise (95% interval −0.55 to +0.25 points); the figures above use the ResNet-50 alone.
+- **Deployment:** the live app ([piposaurio24-chile-bird-id.static.hf.space](https://piposaurio24-chile-bird-id.static.hf.space)) runs the models in the visitor's browser with onnxruntime-web. They are exported to ONNX with 8-bit per-channel weights (arithmetic stays in 32-bit floats): classifier 87 MB, MobileNet detector 20 MB, ResNet-50 detector 44 MB, 151 MB in all. In Edge on a laptop a photo takes about 1.5 s after the first download.
 - **Version:** run `bioclip_ft_crop`, 8 December 2026.
 
 ## Intended use
@@ -34,6 +35,8 @@ Test set: 4,362 photos from 3,373 observations, scored once.
 **"Not sure" warning** (top probability below 40%): shown for 3.9% of test photos, and 24% of those top guesses are right. On the other 96.1% the model is right 93.4% of the time. A random-noise image also gets the warning (top guess 13%).
 
 Lowest per-species top-1, photo only: Black-chested Buzzard-Eagle 74%, Gray-hooded Sierra-Finch 76%, Turkey Vulture 76%, Neotropic Cormorant 78%, Patagonian Sierra-Finch 78%, Austral Blackbird 80%. The most common confusions are Patagonian → Gray-hooded Sierra-Finch (13 of 67 test photos) and the reverse (11 of 63).
+
+**Browser version** (8-bit weights, MobileNet first, scored once on the same test set): top-1 90.5% photo only and 91.3% with region & month, against 90.5% for the same detector pair in Python. Validation: 91.0% against 91.2% in Python. The "not sure" warning shows for 3.9% of test photos.
 
 Comparisons with the frozen-BioCLIP linear probe (86.9%), EfficientNet-B0 and BioCLIP zero-shot, with and without cropping, are in the [README](README.md) and [results/](results/).
 
